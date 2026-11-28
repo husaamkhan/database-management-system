@@ -654,3 +654,105 @@ static inline void array_list_free(ArrayList *list)
     free(list->arr);
     free(list);
 }
+
+/* ==================================================
+* LINKEDLIST
+* ================================================== */
+
+typedef struct LinkedListNode
+{
+    void *data;
+    struct LinkedListNode *next;
+} LinkedListNode;
+
+typedef struct
+{
+    LinkedListNode *head;
+    LinkedListNode *tail;
+    size_t size;
+    Arena *arena;
+} LinkedList;
+
+/*
+* Creates an arena-allocated linked list.
+*
+* Input:
+*   arena - Arena to allocate the linked list from.
+*
+* Output:
+*   None.
+*
+* Returns:
+*   A pointer to the initialized LinkedList, or NULL if the arena is NULL.
+*/
+LinkedList *linked_list_arena_create(Arena *arena)
+{
+    if (arena == NULL)
+    {
+        return NULL;
+    }
+
+    LinkedList *list = arena_push(
+        arena,
+        sizeof(LinkedList),
+        _Alignof(LinkedList)
+    );
+
+    *list = (LinkedList)
+    {
+        .head = NULL,
+        .tail = NULL,
+        .size = 0,
+        .arena = arena
+    };
+
+    return list;
+}
+
+/*
+* Appends an element to the end of the linked list.
+*
+* Input:
+*   list - Linked list to append to.
+*   data - Pointer to the data to store in the new node.
+*
+* Output:
+*   The linked list is updated with the appended element.
+*
+* Returns:
+*   true if the element was successfully appended, false if the list or
+*   data pointer is NULL.
+*/
+bool linked_list_append(LinkedList *list, void *data)
+{
+    if (list == NULL || data == NULL)
+    {
+        return false;
+    }
+
+    LinkedListNode *node = arena_push(
+        list->arena,
+        sizeof(LinkedListNode),
+        _Alignof(LinkedListNode)
+    );
+
+    *node = (LinkedListNode)
+    {
+        .data = data,
+        .next = NULL
+    };
+
+    if (list->head == NULL)
+    {
+        list->head = node;
+    }
+    else
+    {
+        list->tail->next = node;
+    }
+
+    list->tail = node;
+    list->size++;
+
+    return true;
+}

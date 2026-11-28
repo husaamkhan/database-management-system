@@ -1,8 +1,9 @@
+#include <string.h>
+#include <errno.h>
+#include <stdlib.h>
 
 #include "common.h"
 #include "query_representation.h"
-#include <string.h>
-
 
 /* =========================================================================
 * GLOBALS
@@ -13,6 +14,7 @@ RepresentationBuilder *builder;
 /* =========================================================================
 * HELPERS
 * ========================================================================== */
+
 // set error marker to true and log the error
 #define REP_ERR(fmt, ...) \
     do \
@@ -27,6 +29,109 @@ static bool is_valid_identifier_token(Token *token)
         && token->category == IDENT
         && token->lexeme_start != NULL
         && token->lexeme_length > 0;
+}
+
+static bool build_value(Token *token, Value *value)
+{
+    if (
+        token == NULL ||
+        token->lexeme_start == NULL ||
+        token->lexeme_length == 0
+    )
+    {
+        REP_ERR("Invalid token while building tuple value");
+        return false;
+    }
+
+    if (token->category == NUMBER)
+    {
+        // strtoll and strtod require null-terminated strings
+        char *number_string = arena_push(
+            arena,
+            token->lexeme_length + 1,
+            _Alignof(char)
+        );
+
+        memcpy(number_string, token->lexeme_start, token->lexeme_length);
+        number_string[token->lexeme_length] = '\0';
+
+        char *end;
+        errno = 0;
+
+        if (strchr(number_string, '.') != NULL)
+        {
+            value->type = VALUE_FLOAT;
+            value->data.floating_point = strtod(number_string, &end);
+
+            if (errno == ERANGE || end != number_string + token->lexeme_length)
+            {
+                REP_ERR("Invalid floating-point value '%s'", number_string);
+                return false;
+            }
+        }
+        else
+        {
+            value->type = VALUE_INT;
+            value->data.integer = strtoll(number_string, &end, 10);
+
+            if (errno == ERANGE || end != number_string + token->lexeme_length)
+            {
+                REP_ERR("Invalid integer value '%s'", number_string);
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    if (token->category == STRING)
+    {
+        if (
+            token->lexeme_length < 2 ||
+            token->lexeme_start[0] != '\'' ||
+            token->lexeme_start[token->lexeme_length - 1] != '\''
+        )
+        {
+            REP_ERR("Malformed string literal in tuple");
+            return false;
+        }
+
+        // Allocate enough space for the string without its surrounding quotes.
+        size_t string_length = token->lexeme_length - 2;
+
+        char *string = arena_push(
+            arena,
+            string_length + 1,
+            _Alignof(char)
+        );
+
+        size_t output_index = 0;
+
+        // Copy the string contents, converting doubled quotes into single quotes.
+        for (size_t i = 1; i < token->lexeme_length - 1; i++)
+        {
+            string[output_index++] = token->lexeme_start[i];
+
+            if (
+                token->lexeme_start[i] == '\'' &&
+                i + 1 < token->lexeme_length - 1 &&
+                token->lexeme_start[i + 1] == '\''
+            )
+            {
+                i++;
+            }
+        }
+
+        string[output_index] = '\0';
+
+        value->type = VALUE_STR;
+        value->data.string = string;
+
+        return true;
+    }
+
+    REP_ERR("Unexpected token category while building tuple value");
+    return false;
 }
 
 /* =========================================================================
@@ -148,6 +253,73 @@ static ArrayList *build_column_list(TreeNode *node)
     return column_list;
 }
 
+static ArrayList *build_tuple(TreeNode *node)
+{
+    if (node == NULL || node->token_arr == NULL || node->token_count < 1)
+    {
+        REP_ERR("Malformed tuple in relation definition");
+        return NULL;
+    }
+
+    size_t attribute_count = node->token_count - 1;
+
+    ArrayList *tuple = array_list_arena_create(
+        arena,
+        sizeof(Value),
+        _Alignof(Value),
+        attribute_count
+    );
+
+    if (tuple == NULL)
+    {
+        REP_ERR("Failed to create tuple");
+        return NULL;
+    }
+
+    for (size_t i = 0; i < attribute_count; i++)
+    {
+        Value value;
+
+        if (!build_value(node->token_arr[i + 1], &value))
+        {
+            return NULL;
+        }
+
+        if (!array_list_append(tuple, &value))
+        {
+            REP_ERR("Failed to append value to tuple");
+            return NULL;
+        }
+    }
+
+    return tuple;
+}
+
+static LinkedList *build_tuple_list(TreeNode *node)
+{
+    LinkedList *tuples = linked_list_arena_create();
+
+    while (node != NULL)
+    {
+        ArrayList *tuple = build_tuple(node);
+
+        if (tuple == NULL)
+        {
+            return NULL;
+        }
+
+        if (!linked_list_append(tuples, tuple))
+        {
+            REP_ERR("Failed to append tuple to tuple list");
+            return NULL;
+        }
+
+        node = node->left_child;
+    }
+
+    return tuples;
+}
+
 static RelationDefinition *build_relation_definition(TreeNode *node)
 {
     if (
@@ -162,7 +334,6 @@ static RelationDefinition *build_relation_definition(TreeNode *node)
             "missing relation definition node"
         );
 
-        builder->has_error = true;
         return NULL;
     }
 
@@ -171,10 +342,37 @@ static RelationDefinition *build_relation_definition(TreeNode *node)
 
     // get the relation name and columns from the left child
     char *relation_name = build_relation_name(node);
-    ArrayList *column_list = build_column_list(node);
+    if (relation_name == NULL)
+    {
+        arena->used = checkpoint;
+        return NULL;
+    }
 
-    // TODO: get tuples from right child
-    // TODO: return the relation definition representation
+    ArrayList *column_list = build_column_list(node);
+    if (column_list == NULL)
+    {
+        arena->used = checkpoint;
+        return NULL;
+    }
+
+    LinkedList *tuple_list = build_tuple_list(node->right_child);
+    if (tuple_list == NULL)
+    {
+        arena->used = checkpoint;
+        return NULL;
+    }
+
+    RelationDefinition *relation = arena_push(
+        arena,
+        sizeof(RelationDefinition),
+        _Alignof(RelationDefinition)
+    );
+
+    relation->relation_name =   relation_name;
+    relation->column_list =     column_list;
+    relation->tuple_list =      tuple_list;
+
+    return relation;
 }
 
 /* =========================================================================

@@ -131,7 +131,7 @@ typedef struct
 {
     char *relation_name;
     ArrayList *column_list;
-    ArrayList *tuples;
+    LinkedList *tuple_list;
 } RelationDefinition;
 
 typedef enum
