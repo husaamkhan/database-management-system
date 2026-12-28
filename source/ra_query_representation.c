@@ -297,7 +297,7 @@ static ArrayList *build_tuple(TreeNode *node)
 
 static LinkedList *build_tuple_list(TreeNode *node)
 {
-    LinkedList *tuples = linked_list_arena_create();
+    LinkedList *tuples = linked_list_arena_create(arena);
 
     while (node != NULL)
     {

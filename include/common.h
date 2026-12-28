@@ -685,7 +685,7 @@ typedef struct
 * Returns:
 *   A pointer to the initialized LinkedList, or NULL if the arena is NULL.
 */
-LinkedList *linked_list_arena_create(Arena *arena)
+static inline LinkedList *linked_list_arena_create(Arena *arena)
 {
     if (arena == NULL)
     {
@@ -723,7 +723,7 @@ LinkedList *linked_list_arena_create(Arena *arena)
 *   true if the element was successfully appended, false if the list or
 *   data pointer is NULL.
 */
-bool linked_list_append(LinkedList *list, void *data)
+static inline bool linked_list_append(LinkedList *list, void *data)
 {
     if (list == NULL || data == NULL)
     {
