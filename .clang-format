@@ -1,0 +1,21 @@
+Language:     Cpp
+ColumnLimit:  80
+UseTab:       AlignWithSpaces
+TabWidth:  4
+IndentWidth:  4
+
+BreakBeforeBraces:                  Allman
+PointerAlignment:                   Right
+
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortFunctionsOnASingleLine:   None
+AllowShortLoopsOnASingleLine:   false
+
+SortIncludes:                       true
+
+AlignTrailingComments: Always
+AlignConsecutiveAssignments:
+  Enabled:        True
+  AlignCompound:  False
+
+

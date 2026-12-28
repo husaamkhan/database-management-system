@@ -3,10 +3,10 @@
 compiler="clang"
 
 includes="-Iinclude"
-flags="-std=c17 -Wall -Wextra -Wshadow -Wconversion -Wsign-conversion -Wformat=2 -Wundef -Wstrict-prototypes -g -O0"
+flags="-std=c17 -Wall -Wextra -Werror -Wshadow -Wconversion -Wsign-conversion -Wformat=2 -Wundef -Wstrict-prototypes -Werror -g -O0"
 defs="-DDEBUG"
 
-sources="source/lexer.c source/parser.c source/executor.c"
+sources="source/lexer.c source/parser.c source/ra_query_representation.c"
 unity_src="test/Unity/src/unity.c"
 bin="bin/ra"
 
@@ -28,9 +28,8 @@ if [ "$1" = "test" ]; then
 
 	exit 0
 elif [ -n "$1" ]; then
-	echo "Usage: $0 [test|alltests]"
-	echo "  test       - Build and run assignment specification tests"
-	echo "  alltests   - Build and run all tests"
+	echo "Usage: $0 [test]"
+	echo "  test   - Build and run all tests"
 	echo "  <empty>    - Build the main executable"
 	exit 1
 fi
