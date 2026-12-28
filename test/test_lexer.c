@@ -60,7 +60,7 @@ static void run_test(const char *src, size_t input_length,
 
 	TEST_ASSERT_EQUAL_size_t(expected_token_count, count);
 
-	for (int i = 0; i < expected_token_count; i++)
+	for (size_t i = 0; i < expected_token_count; i++)
 	{
 		TEST_ASSERT_EQUAL_INT(expected_tokens[i].category, tokens[i].category);
 		TEST_ASSERT_EQUAL_size_t(expected_tokens[i].lexeme_length,
@@ -982,6 +982,8 @@ int main(void)
 	RUN_TEST(test_word_multi_letter);
 	RUN_TEST(test_word_with_digit);
 	RUN_TEST(test_word_with_underscore);
+	RUN_TEST(test_word_with_at);
+	RUN_TEST(test_at_cannot_start_word);
 	RUN_TEST(test_words_separated_by_spaces);
 	RUN_TEST(test_word_bare_string);
 	RUN_TEST(test_words_separated_by_comma);
@@ -1034,5 +1036,6 @@ int main(void)
 	RUN_TEST(test_comment_middle_of_line);
 	RUN_TEST(test_comment_ends_at_newline);
 	RUN_TEST(test_multiple_comments);
+	RUN_TEST(test_comment_marker_inside_string);
 	return UNITY_END();
 }

@@ -283,7 +283,9 @@ static LinkedList *build_tuple_list(TreeNode *node)
 	return tuples;
 }
 
-static RelationDefinition *build_relation_definition(TreeNode *node)
+// TODO: remove the unused attribute once build() calls this
+__attribute__((unused)) static RelationDefinition *
+build_relation_definition(TreeNode *node)
 {
 	if (node == NULL || node->left_child == NULL ||
 	    node->left_child->left_child == NULL ||
@@ -342,6 +344,7 @@ static Query *build_set_operation(TreeNode *node);
 static Query *build_table(TreeNode *node)
 {
 	/* TODO: Construct QUERY_TABLE */
+	(void)node;
 	return NULL;
 }
 
@@ -418,17 +421,17 @@ static Query *build_project(TreeNode *node)
 		arena, sizeof(char *), _Alignof(char *), node->token_count);
 
 	// populate column list with each column provided in the input
-	for (int i = 0; i < node->left_child->token_count; i++)
+	for (size_t i = 0; i < node->left_child->token_count; i++)
 	{
-		Token *token = node->left_child->token_arr[i];
+		Token *column_token = node->left_child->token_arr[i];
 
 		// shouldnt really happen but just in case, report an error if the
 		// token in the attributes array is not an identifier
-		if (token->category != IDENT)
+		if (column_token->category != IDENT)
 		{
 			REP_ERR("Invalid column provided for project query attributes at "
 			        "(%d:%d). Must provide a valid identifier.",
-			        token->pos.row, token->pos.col);
+			        column_token->pos.row, column_token->pos.col);
 
 			array_list_free(column_list);
 
@@ -442,11 +445,12 @@ static Query *build_project(TreeNode *node)
 		// allocate the column_name string in the arena, and then store a
 		// pointer to it in the arraylist
 		char *column_name =
-			arena_push(arena, token->lexeme_length + 1, _Alignof(char));
+			arena_push(arena, column_token->lexeme_length + 1, _Alignof(char));
 
-		memcpy(column_name, token->lexeme_start, token->lexeme_length);
+		memcpy(column_name, column_token->lexeme_start,
+		       column_token->lexeme_length);
 
-		column_name[token->lexeme_length] = '\0';
+		column_name[column_token->lexeme_length] = '\0';
 
 		if (!array_list_append(column_list, &column_name))
 		{
@@ -463,24 +467,28 @@ static Query *build_project(TreeNode *node)
 static Query *build_filter(TreeNode *node)
 {
 	/* TODO: Construct QUERY_FILTER */
+	(void)node;
 	return NULL;
 }
 
 static Query *build_join(TreeNode *node)
 {
 	/* TODO: Construct QUERY_JOIN */
+	(void)node;
 	return NULL;
 }
 
 static Query *build_cross_join(TreeNode *node)
 {
 	/* TODO: Construct QUERY_CROSS_JOIN */
+	(void)node;
 	return NULL;
 }
 
 static Query *build_set_operation(TreeNode *node)
 {
 	/* TODO: Construct QUERY_UNION, QUERY_INTERSECT, or QUERY_EXCEPT */
+	(void)node;
 	return NULL;
 }
 
