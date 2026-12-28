@@ -16,10 +16,7 @@ Line numbers are as of 2026-12-28 and will drift as the code changes.
 - [ ] **Failed queries exit with success** (`source/main.c:140`). `build()`
       returns silently when a query fails, and `main` never checks
       `builder->has_error`, so it still returns 0.
-- [ ] **File closed twice** (`include/common.h:72` and `source/main.c:83`). If
-      `ftell` fails, `read_file` closes the file and `main` closes it again.
-      Remove the `fclose` in `read_file`.
-- [ ] **Memory leak in `array_list_create`** (`include/common.h:399`). If
+- [ ] **Memory leak in `array_list_create`** (`include/common.h:398`). If
       allocating the backing array fails, `list` is not freed. Add
       `free(list);` before the return.
 - [ ] **Lone `/` counted as a token** (`source/lexer.c:277`). The error path
@@ -27,9 +24,9 @@ Line numbers are as of 2026-12-28 and will drift as the code changes.
       For `a / b` the count is 3 but only 2 tokens are stored. Use `continue`,
       like the other error paths. `main` is not affected because it exits on
       `lexer.has_error`. No test covers this.
-- [ ] **`read_file` does not check `malloc`** (`include/common.h:80`). If it
+- [ ] **`read_file` does not check `malloc`** (`include/common.h:79`). If it
       fails, `fread` is given a NULL buffer. Also, an empty file is reported as
-      "Couldn't read file", because `fread` returns 0 (line 82).
+      "Couldn't read file", because `fread` returns 0 (line 81).
 - [ ] **Unchecked allocations in `main`** (`source/main.c:133` and `138`).
       `builder` and `representation_list` are never checked for NULL, and
       `build()` dereferences `builder` immediately. Both, along with
@@ -42,13 +39,11 @@ Line numbers are as of 2026-12-28 and will drift as the code changes.
 
 ## clang-tidy errors
 
-The clang-tidy hook treats these as errors, so it fails on every edit to
-`source/main.c` and `include/common.h` until they are fixed. Both are already
-listed under "Runtime bugs":
+The clang-tidy hook treats this as an error, so it fails on every edit to
+`source/main.c` and `include/common.h` until it is fixed. It is already listed
+under "Runtime bugs":
 
-- [ ] **`clang-analyzer-unix.Stream`** (1): `source/main.c:83`, the file closed
-      twice.
-- [ ] **`clang-analyzer-unix.Malloc`** (1): `include/common.h:397`, the leak in
+- [ ] **`clang-analyzer-unix.Malloc`** (1): `include/common.h:396`, the leak in
       `array_list_create`. It is also reported when checking `source/main.c`.
 
 ## Test gaps

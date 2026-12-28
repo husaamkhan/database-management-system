@@ -69,7 +69,6 @@ static inline char *read_file(FILE *in, size_t *size_out)
 
 	if (size < 0)
 	{
-		fclose(in);
 		return NULL;
 	}
 
