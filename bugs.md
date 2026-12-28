@@ -16,9 +16,6 @@ Line numbers are as of 2026-12-28 and will drift as the code changes.
 - [ ] **Failed queries exit with success** (`source/main.c:140`). `build()`
       returns silently when a query fails, and `main` never checks
       `builder->has_error`, so it still returns 0.
-- [ ] **Memory leak in `array_list_create`** (`include/common.h:398`). If
-      allocating the backing array fails, `list` is not freed. Add
-      `free(list);` before the return.
 - [ ] **Lone `/` counted as a token** (`source/lexer.c:277`). The error path
       removes the token but then uses `break`, so `count_out` still goes up.
       For `a / b` the count is 3 but only 2 tokens are stored. Use `continue`,
@@ -36,15 +33,6 @@ Line numbers are as of 2026-12-28 and will drift as the code changes.
       `node->token_count`, not `node->left_child->token_count`. The list grows
       when needed, so this only wastes arena space. Not reachable until the
       input builders are implemented.
-
-## clang-tidy errors
-
-The clang-tidy hook treats this as an error, so it fails on every edit to
-`source/main.c` and `include/common.h` until it is fixed. It is already listed
-under "Runtime bugs":
-
-- [ ] **`clang-analyzer-unix.Malloc`** (1): `include/common.h:396`, the leak in
-      `array_list_create`. It is also reported when checking `source/main.c`.
 
 ## Test gaps
 

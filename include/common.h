@@ -395,6 +395,7 @@ static inline ArrayList *array_list_create(size_t element_size,
 	{
 		LOG_ERR(
 			"Failed to allocate memory on heap for array list backing array");
+		free(list);
 		return NULL;
 	}
 
