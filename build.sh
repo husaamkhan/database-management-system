@@ -16,17 +16,6 @@ if [ "$1" = "test" ]; then
 	includes="-Iinclude -Itest/Unity/src"
 	sources="${sources} ${unity_src}"
 
-	$compiler $flags $includes $sources test/test_spec_lexer.c -o bin/test_spec_lexer || exit 1
-	$compiler $flags $includes $sources test/test_spec_parser.c -o bin/test_spec_parser || exit 1
-
-	bin/test_spec_lexer || exit 1
-	bin/test_spec_parser || exit 1
-
-	exit 0
-elif [ "$1" = "alltests" ]; then
-	includes="-Iinclude -Itest/Unity/src"
-	sources="${sources} ${unity_src}"
-
 	$compiler $flags $includes $sources test/test_lexer.c -o bin/test_lexer || exit 1
 	$compiler $flags $includes $sources test/test_parser.c -o bin/test_parser || exit 1
 	$compiler $flags $includes $sources test/test_spec_lexer.c -o bin/test_spec_lexer || exit 1
