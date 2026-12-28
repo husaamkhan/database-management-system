@@ -1,5 +1,5 @@
-#include "common.h"
 #include "parser.h"
+#include "common.h"
 #include <string.h>
 
 static TreeNode *parse_condition(Parser *parser);
@@ -9,47 +9,46 @@ static TreeNode *parse_join(Parser *parser, TreeNode *left);
 static Category get_word_category(const Token *token)
 {
 	if (token->lexeme_length == 6 &&
-			strncmp(token->lexeme_start, "select", 6) == 0)
+	    strncmp(token->lexeme_start, "select", 6) == 0)
 		return SELECT;
 
 	if (token->lexeme_length == 7 &&
-			strncmp(token->lexeme_start, "project", 7) == 0)
+	    strncmp(token->lexeme_start, "project", 7) == 0)
 		return PROJECT;
 
 	if (token->lexeme_length == 6 &&
-			strncmp(token->lexeme_start, "rename", 6) == 0)
+	    strncmp(token->lexeme_start, "rename", 6) == 0)
 		return RENAME;
 
 	if (token->lexeme_length == 5 &&
-			strncmp(token->lexeme_start, "union", 5) == 0)
+	    strncmp(token->lexeme_start, "union", 5) == 0)
 		return UNION;
 
 	if (token->lexeme_length == 9 &&
-			strncmp(token->lexeme_start, "intersect", 9) == 0)
+	    strncmp(token->lexeme_start, "intersect", 9) == 0)
 		return INTERSECT;
 
 	if (token->lexeme_length == 5 &&
-			strncmp(token->lexeme_start, "minus", 5) == 0)
+	    strncmp(token->lexeme_start, "minus", 5) == 0)
 		return MINUS;
 
 	if (token->lexeme_length == 5 &&
-			strncmp(token->lexeme_start, "times", 5) == 0)
+	    strncmp(token->lexeme_start, "times", 5) == 0)
 		return TIMES;
 
 	if (token->lexeme_length == 4 &&
-			strncmp(token->lexeme_start, "join", 4) == 0)
+	    strncmp(token->lexeme_start, "join", 4) == 0)
 		return JOIN;
 
 	if (token->lexeme_length == 3 &&
-			strncmp(token->lexeme_start, "not", 3) == 0)
+	    strncmp(token->lexeme_start, "not", 3) == 0)
 		return NOT;
 
 	if (token->lexeme_length == 3 &&
-			strncmp(token->lexeme_start, "and", 3) == 0)
+	    strncmp(token->lexeme_start, "and", 3) == 0)
 		return AND;
 
-	if (token->lexeme_length == 2 &&
-			strncmp(token->lexeme_start, "or", 2) == 0)
+	if (token->lexeme_length == 2 && strncmp(token->lexeme_start, "or", 2) == 0)
 		return OR;
 
 	return IDENT;
@@ -94,27 +93,21 @@ static bool check(Parser *parser, Category category)
 
 void parser_init(Parser *parser, Arena *arena, size_t token_count)
 {
-	parser->arena = arena;
-	parser->token_count = token_count;
-	parser->cur_pos = 0;
-	parser->cur_token = (Token *)arena->base;
-	parser->has_error = false;
+	parser->arena               = arena;
+	parser->token_count         = token_count;
+	parser->cur_pos             = 0;
+	parser->cur_token           = (Token *)arena->base;
+	parser->has_error           = false;
 	parser->statement_has_error = false;
 }
 
 // TODO: getting rid of rename since its not included in sql
 static TreeNode *parse_rename(Parser *parser)
 {
-	Token *rename_token = advance(parser);
+	Token *rename_token    = advance(parser);
 	rename_token->category = RENAME;
 
-	TreeNode *node = tree_node_create(
-			parser->arena,
-			1,
-			NULL,
-			NULL,
-			NULL
-			);
+	TreeNode *node = tree_node_create(parser->arena, 1, NULL, NULL, NULL);
 
 	node->token_arr[0] = rename_token;
 
@@ -124,16 +117,16 @@ static TreeNode *parse_rename(Parser *parser)
 
 		if (token == NULL)
 		{
-			SYNTAX_ERR("Incomplete rename expression at end of input: expected '[' identifier ']' and relation expression");
+			SYNTAX_ERR("Incomplete rename expression at end of input: expected "
+			           "'[' identifier ']' and relation expression");
 		}
 		else
 		{
-			SYNTAX_ERR("Expected '[' after 'rename' at %d:%d",
-					token->pos.row,
-					token->pos.col);
+			SYNTAX_ERR("Expected '[' after 'rename' at %d:%d", token->pos.row,
+			           token->pos.col);
 		}
 
-		parser->has_error = true;
+		parser->has_error           = true;
 		parser->statement_has_error = true;
 		return node;
 	}
@@ -144,33 +137,25 @@ static TreeNode *parse_rename(Parser *parser)
 
 	if (name == NULL)
 	{
-		SYNTAX_ERR("Incomplete rename expression at end of input: expected identifier and closing ']'");
-		parser->has_error = true;
+		SYNTAX_ERR("Incomplete rename expression at end of input: expected "
+		           "identifier and closing ']'");
+		parser->has_error           = true;
 		parser->statement_has_error = true;
 		return node;
 	}
 
 	if (name->category != WORD)
 	{
-		SYNTAX_ERR("Expected identifier at %d:%d (got '%.*s')",
-				name->pos.row,
-				name->pos.col,
-				(int)name->lexeme_length,
-				name->lexeme_start);
-		parser->has_error = true;
+		SYNTAX_ERR("Expected identifier at %d:%d (got '%.*s')", name->pos.row,
+		           name->pos.col, (int)name->lexeme_length, name->lexeme_start);
+		parser->has_error           = true;
 		parser->statement_has_error = true;
 		return node;
 	}
 
 	name->category = IDENT;
 
-	TreeNode *new_name = tree_node_create(
-			parser->arena,
-			1,
-			NULL,
-			NULL,
-			NULL
-			);
+	TreeNode *new_name = tree_node_create(parser->arena, 1, NULL, NULL, NULL);
 
 	new_name->token_arr[0] = advance(parser);
 
@@ -180,18 +165,18 @@ static TreeNode *parse_rename(Parser *parser)
 
 		if (token == NULL)
 		{
-			SYNTAX_ERR("Incomplete rename expression at end of input: expected ']' and relation expression");
+			SYNTAX_ERR("Incomplete rename expression at end of input: expected "
+			           "']' and relation expression");
 		}
 		else
 		{
-			SYNTAX_ERR("Expected ']' after rename identifier at %d:%d (got '%.*s')",
-					token->pos.row,
-					token->pos.col,
-					(int)token->lexeme_length,
-					token->lexeme_start);
+			SYNTAX_ERR(
+				"Expected ']' after rename identifier at %d:%d (got '%.*s')",
+				token->pos.row, token->pos.col, (int)token->lexeme_length,
+				token->lexeme_start);
 		}
 
-		parser->has_error = true;
+		parser->has_error           = true;
 		parser->statement_has_error = true;
 		return node;
 	}
@@ -204,16 +189,16 @@ static TreeNode *parse_rename(Parser *parser)
 
 		if (token == NULL)
 		{
-			SYNTAX_ERR("Incomplete rename expression at end of input: expected '(' and relation expression");
+			SYNTAX_ERR("Incomplete rename expression at end of input: expected "
+			           "'(' and relation expression");
 		}
 		else
 		{
 			SYNTAX_ERR("Expected '(' after rename identifier at %d:%d",
-					token->pos.row,
-					token->pos.col);
+			           token->pos.row, token->pos.col);
 		}
 
-		parser->has_error = true;
+		parser->has_error           = true;
 		parser->statement_has_error = true;
 		return node;
 	}
@@ -233,28 +218,27 @@ static TreeNode *parse_rename(Parser *parser)
 
 		if (token == NULL)
 		{
-			SYNTAX_ERR("Incomplete rename expression at end of input: expected ')'");
+			SYNTAX_ERR(
+				"Incomplete rename expression at end of input: expected ')'");
 		}
 		else
 		{
-			SYNTAX_ERR("Expected ')' at %d:%d (got '%.*s')",
-					token->pos.row,
-					token->pos.col,
-					(int)token->lexeme_length,
-					token->lexeme_start);
+			SYNTAX_ERR("Expected ')' at %d:%d (got '%.*s')", token->pos.row,
+			           token->pos.col, (int)token->lexeme_length,
+			           token->lexeme_start);
 		}
 
-		parser->has_error = true;
+		parser->has_error           = true;
 		parser->statement_has_error = true;
 		return node;
 	}
 
 	advance(parser); /* ')' */
 
-	node->left_child = new_name;
+	node->left_child  = new_name;
 	node->right_child = expression;
 
-	new_name->parent = node;
+	new_name->parent   = node;
 	expression->parent = node;
 
 	return node;
@@ -262,16 +246,10 @@ static TreeNode *parse_rename(Parser *parser)
 
 static TreeNode *parse_project(Parser *parser)
 {
-	Token *project_token = advance(parser);
+	Token *project_token    = advance(parser);
 	project_token->category = PROJECT;
 
-	TreeNode *node = tree_node_create(
-			parser->arena,
-			1,
-			NULL,
-			NULL,
-			NULL
-			);
+	TreeNode *node = tree_node_create(parser->arena, 1, NULL, NULL, NULL);
 
 	node->token_arr[0] = project_token;
 
@@ -281,16 +259,17 @@ static TreeNode *parse_project(Parser *parser)
 
 		if (token == NULL)
 		{
-			SYNTAX_ERR("Incomplete project expression at end of input: expected '[' attribute list ']' and relation expression");
+			SYNTAX_ERR(
+				"Incomplete project expression at end of input: expected '[' "
+				"attribute list ']' and relation expression");
 		}
 		else
 		{
-			SYNTAX_ERR("Expected '[' after 'project' at %d:%d",
-					token->pos.row,
-					token->pos.col);
+			SYNTAX_ERR("Expected '[' after 'project' at %d:%d", token->pos.row,
+			           token->pos.col);
 		}
 
-		parser->has_error = true;
+		parser->has_error           = true;
 		parser->statement_has_error = true;
 		return node;
 	}
@@ -301,8 +280,9 @@ static TreeNode *parse_project(Parser *parser)
 
 	if (token == NULL)
 	{
-		SYNTAX_ERR("Incomplete project expression at end of input: expected attribute name and closing ']'");
-		parser->has_error = true;
+		SYNTAX_ERR("Incomplete project expression at end of input: expected "
+		           "attribute name and closing ']'");
+		parser->has_error           = true;
 		parser->statement_has_error = true;
 		return node;
 	}
@@ -310,17 +290,15 @@ static TreeNode *parse_project(Parser *parser)
 	if (token->category != WORD)
 	{
 		SYNTAX_ERR("Expected attribute name at %d:%d (got '%.*s')",
-				token->pos.row,
-				token->pos.col,
-				(int)token->lexeme_length,
-				token->lexeme_start);
-		parser->has_error = true;
+		           token->pos.row, token->pos.col, (int)token->lexeme_length,
+		           token->lexeme_start);
+		parser->has_error           = true;
 		parser->statement_has_error = true;
 		return node;
 	}
 
 	size_t attribute_count = 1;
-	size_t lookahead = parser->cur_pos + 1;
+	size_t lookahead       = parser->cur_pos + 1;
 
 	while (lookahead < parser->token_count)
 	{
@@ -335,8 +313,9 @@ static TreeNode *parse_project(Parser *parser)
 
 		if (lookahead >= parser->token_count)
 		{
-			SYNTAX_ERR("Incomplete project expression at end of input: expected attribute name and closing ']'");
-			parser->has_error = true;
+			SYNTAX_ERR("Incomplete project expression at end of input: "
+			           "expected attribute name and closing ']'");
+			parser->has_error           = true;
 			parser->statement_has_error = true;
 			return node;
 		}
@@ -345,12 +324,11 @@ static TreeNode *parse_project(Parser *parser)
 
 		if (token->category != WORD)
 		{
-			SYNTAX_ERR("Expected attribute name after ',' at %d:%d (got '%.*s')",
-					token->pos.row,
-					token->pos.col,
-					(int)token->lexeme_length,
-					token->lexeme_start);
-			parser->has_error = true;
+			SYNTAX_ERR(
+				"Expected attribute name after ',' at %d:%d (got '%.*s')",
+				token->pos.row, token->pos.col, (int)token->lexeme_length,
+				token->lexeme_start);
+			parser->has_error           = true;
 			parser->statement_has_error = true;
 			return node;
 		}
@@ -359,19 +337,14 @@ static TreeNode *parse_project(Parser *parser)
 		lookahead++;
 	}
 
-	TreeNode *attributes_node = tree_node_create(
-			parser->arena,
-			attribute_count,
-			NULL,
-			NULL,
-			NULL
-			);
+	TreeNode *attributes_node =
+		tree_node_create(parser->arena, attribute_count, NULL, NULL, NULL);
 
 	for (size_t i = 0; i < attribute_count; i++)
 	{
 		token = peek(parser);
 
-		token->category = IDENT;
+		token->category               = IDENT;
 		attributes_node->token_arr[i] = advance(parser);
 
 		if (i + 1 < attribute_count)
@@ -386,18 +359,18 @@ static TreeNode *parse_project(Parser *parser)
 
 		if (token == NULL)
 		{
-			SYNTAX_ERR("Incomplete project expression at end of input: expected ']'");
+			SYNTAX_ERR(
+				"Incomplete project expression at end of input: expected ']'");
 		}
 		else
 		{
-			SYNTAX_ERR("Expected ']' after project attributes at %d:%d (got '%.*s')",
-					token->pos.row,
-					token->pos.col,
-					(int)token->lexeme_length,
-					token->lexeme_start);
+			SYNTAX_ERR(
+				"Expected ']' after project attributes at %d:%d (got '%.*s')",
+				token->pos.row, token->pos.col, (int)token->lexeme_length,
+				token->lexeme_start);
 		}
 
-		parser->has_error = true;
+		parser->has_error           = true;
 		parser->statement_has_error = true;
 		return node;
 	}
@@ -410,16 +383,16 @@ static TreeNode *parse_project(Parser *parser)
 
 		if (token == NULL)
 		{
-			SYNTAX_ERR("Incomplete project expression at end of input: expected '(' and relation expression");
+			SYNTAX_ERR("Incomplete project expression at end of input: "
+			           "expected '(' and relation expression");
 		}
 		else
 		{
 			SYNTAX_ERR("Expected '(' after project attributes at %d:%d",
-					token->pos.row,
-					token->pos.col);
+			           token->pos.row, token->pos.col);
 		}
 
-		parser->has_error = true;
+		parser->has_error           = true;
 		parser->statement_has_error = true;
 		return node;
 	}
@@ -439,45 +412,38 @@ static TreeNode *parse_project(Parser *parser)
 
 		if (token == NULL)
 		{
-			SYNTAX_ERR("Incomplete project expression at end of input: expected ')'");
+			SYNTAX_ERR(
+				"Incomplete project expression at end of input: expected ')'");
 		}
 		else
 		{
-			SYNTAX_ERR("Expected ')' at %d:%d (got '%.*s')",
-					token->pos.row,
-					token->pos.col,
-					(int)token->lexeme_length,
-					token->lexeme_start);
+			SYNTAX_ERR("Expected ')' at %d:%d (got '%.*s')", token->pos.row,
+			           token->pos.col, (int)token->lexeme_length,
+			           token->lexeme_start);
 		}
 
-		parser->has_error = true;
+		parser->has_error           = true;
 		parser->statement_has_error = true;
 		return node;
 	}
 
 	advance(parser); /* ')' */
 
-	node->left_child = attributes_node;
+	node->left_child  = attributes_node;
 	node->right_child = expression;
 
 	attributes_node->parent = node;
-	expression->parent = node;
+	expression->parent      = node;
 
 	return node;
 }
 
 static TreeNode *parse_select(Parser *parser)
 {
-	Token *select_token = advance(parser);
+	Token *select_token    = advance(parser);
 	select_token->category = SELECT;
 
-	TreeNode *node = tree_node_create(
-			parser->arena,
-			1,
-			NULL,
-			NULL,
-			NULL
-			);
+	TreeNode *node = tree_node_create(parser->arena, 1, NULL, NULL, NULL);
 
 	node->token_arr[0] = select_token;
 
@@ -487,16 +453,16 @@ static TreeNode *parse_select(Parser *parser)
 
 		if (token == NULL)
 		{
-			SYNTAX_ERR("Incomplete select expression at end of input: expected '[' condition ']' and relation expression");
+			SYNTAX_ERR("Incomplete select expression at end of input: expected "
+			           "'[' condition ']' and relation expression");
 		}
 		else
 		{
-			SYNTAX_ERR("Expected '[' after 'select' at %d:%d",
-					token->pos.row,
-					token->pos.col);
+			SYNTAX_ERR("Expected '[' after 'select' at %d:%d", token->pos.row,
+			           token->pos.col);
 		}
 
-		parser->has_error = true;
+		parser->has_error           = true;
 		parser->statement_has_error = true;
 		return node;
 	}
@@ -516,18 +482,17 @@ static TreeNode *parse_select(Parser *parser)
 
 		if (token == NULL)
 		{
-			SYNTAX_ERR("Incomplete select expression at end of input: expected ']' and relation expression");
+			SYNTAX_ERR("Incomplete select expression at end of input: expected "
+			           "']' and relation expression");
 		}
 		else
 		{
-			SYNTAX_ERR("Expected ']' at %d:%d (got '%.*s')",
-					token->pos.row,
-					token->pos.col,
-					(int)token->lexeme_length,
-					token->lexeme_start);
+			SYNTAX_ERR("Expected ']' at %d:%d (got '%.*s')", token->pos.row,
+			           token->pos.col, (int)token->lexeme_length,
+			           token->lexeme_start);
 		}
 
-		parser->has_error = true;
+		parser->has_error           = true;
 		parser->statement_has_error = true;
 		return node;
 	}
@@ -540,16 +505,16 @@ static TreeNode *parse_select(Parser *parser)
 
 		if (token == NULL)
 		{
-			SYNTAX_ERR("Incomplete select expression at end of input: expected '(' and relation expression");
+			SYNTAX_ERR("Incomplete select expression at end of input: expected "
+			           "'(' and relation expression");
 		}
 		else
 		{
 			SYNTAX_ERR("Expected '(' after select condition at %d:%d",
-					token->pos.row,
-					token->pos.col);
+			           token->pos.row, token->pos.col);
 		}
 
-		parser->has_error = true;
+		parser->has_error           = true;
 		parser->statement_has_error = true;
 		return node;
 	}
@@ -573,24 +538,22 @@ static TreeNode *parse_select(Parser *parser)
 		}
 		else
 		{
-			SYNTAX_ERR("Expected ')' at %d:%d (got '%.*s')",
-					token->pos.row,
-					token->pos.col,
-					(int)token->lexeme_length,
-					token->lexeme_start);
+			SYNTAX_ERR("Expected ')' at %d:%d (got '%.*s')", token->pos.row,
+			           token->pos.col, (int)token->lexeme_length,
+			           token->lexeme_start);
 		}
 
-		parser->has_error = true;
+		parser->has_error           = true;
 		parser->statement_has_error = true;
 		return node;
 	}
 
 	advance(parser); /* ')' */
 
-	node->left_child = condition;
+	node->left_child  = condition;
 	node->right_child = expression;
 
-	condition->parent = node;
+	condition->parent  = node;
 	expression->parent = node;
 
 	return node;
@@ -603,7 +566,7 @@ static TreeNode *parse_atom_expression(Parser *parser)
 	if (token == NULL)
 	{
 		SYNTAX_ERR("Expected expression at end of input");
-		parser->has_error = true;
+		parser->has_error           = true;
 		parser->statement_has_error = true;
 		return NULL;
 	}
@@ -624,14 +587,12 @@ static TreeNode *parse_atom_expression(Parser *parser)
 			}
 			else
 			{
-				SYNTAX_ERR("Expected ')' at %d:%d (got '%.*s')",
-						token->pos.row,
-						token->pos.col,
-						(int)token->lexeme_length,
-						token->lexeme_start);
+				SYNTAX_ERR("Expected ')' at %d:%d (got '%.*s')", token->pos.row,
+				           token->pos.col, (int)token->lexeme_length,
+				           token->lexeme_start);
 			}
 
-			parser->has_error = true;
+			parser->has_error           = true;
 			parser->statement_has_error = true;
 			return node;
 		}
@@ -645,25 +606,16 @@ static TreeNode *parse_atom_expression(Parser *parser)
 		token->category = IDENT;
 		advance(parser);
 
-		TreeNode *node = tree_node_create(
-				parser->arena,
-				1,
-				NULL,
-				NULL,
-				NULL
-				);
+		TreeNode *node = tree_node_create(parser->arena, 1, NULL, NULL, NULL);
 
 		node->token_arr[0] = token;
 
 		return node;
 	}
 
-	SYNTAX_ERR("Expected expression at %d:%d (got '%.*s')",
-			token->pos.row,
-			token->pos.col,
-			(int)token->lexeme_length,
-			token->lexeme_start);
-	parser->has_error = true;
+	SYNTAX_ERR("Expected expression at %d:%d (got '%.*s')", token->pos.row,
+	           token->pos.col, (int)token->lexeme_length, token->lexeme_start);
+	parser->has_error           = true;
 	parser->statement_has_error = true;
 	return NULL;
 }
@@ -681,18 +633,18 @@ static TreeNode *parse_unary_expression(Parser *parser)
 	{
 		switch (get_word_category(token))
 		{
-			case SELECT:
-				return parse_select(parser);
+		case SELECT:
+			return parse_select(parser);
 
-			case PROJECT:
-				return parse_project(parser);
+		case PROJECT:
+			return parse_project(parser);
 
-			// TODO: remove rename since its not a feature sql
-			case RENAME:
-				return parse_rename(parser);
+		// TODO: remove rename since its not a feature sql
+		case RENAME:
+			return parse_rename(parser);
 
-			default:
-				break;
+		default:
+			break;
 		}
 	}
 
@@ -701,7 +653,7 @@ static TreeNode *parse_unary_expression(Parser *parser)
 
 static TreeNode *parse_join(Parser *parser, TreeNode *left)
 {
-	Token *join_token = advance(parser);
+	Token *join_token    = advance(parser);
 	join_token->category = JOIN;
 
 	if (!check(parser, LBRACKET))
@@ -710,16 +662,16 @@ static TreeNode *parse_join(Parser *parser, TreeNode *left)
 
 		if (token == NULL)
 		{
-			SYNTAX_ERR("Incomplete join expression at end of input: expected '[' condition ']' and right relation expression");
+			SYNTAX_ERR("Incomplete join expression at end of input: expected "
+			           "'[' condition ']' and right relation expression");
 		}
 		else
 		{
-			SYNTAX_ERR("Expected '[' after 'join' at %d:%d",
-					token->pos.row,
-					token->pos.col);
+			SYNTAX_ERR("Expected '[' after 'join' at %d:%d", token->pos.row,
+			           token->pos.col);
 		}
 
-		parser->has_error = true;
+		parser->has_error           = true;
 		parser->statement_has_error = true;
 		return NULL;
 	}
@@ -739,18 +691,18 @@ static TreeNode *parse_join(Parser *parser, TreeNode *left)
 
 		if (token == NULL)
 		{
-			SYNTAX_ERR("Incomplete join expression at end of input: expected ']' and right relation expression");
+			SYNTAX_ERR("Incomplete join expression at end of input: expected "
+			           "']' and right relation expression");
 		}
 		else
 		{
-			SYNTAX_ERR("Expected ']' after join condition at %d:%d (got '%.*s')",
-					token->pos.row,
-					token->pos.col,
-					(int)token->lexeme_length,
-					token->lexeme_start);
+			SYNTAX_ERR(
+				"Expected ']' after join condition at %d:%d (got '%.*s')",
+				token->pos.row, token->pos.col, (int)token->lexeme_length,
+				token->lexeme_start);
 		}
 
-		parser->has_error = true;
+		parser->has_error           = true;
 		parser->statement_has_error = true;
 		return NULL;
 	}
@@ -762,40 +714,27 @@ static TreeNode *parse_join(Parser *parser, TreeNode *left)
 	if (right == NULL)
 	{
 		SYNTAX_ERR("Expected identifier at end of input");
-		parser->has_error = true;
+		parser->has_error           = true;
 		parser->statement_has_error = true;
 		return NULL;
 	}
 
 	Token *relations_token = token_new(parser->arena);
-	*relations_token = (Token){
-		.category = JOIN_RELATIONS,
-		.lexeme_start = "JOIN_RELATIONS",
-		.lexeme_length = 14,
-		.pos = {0, 0}
-	};
+	*relations_token       = (Token){.category      = JOIN_RELATIONS,
+	                                 .lexeme_start  = "JOIN_RELATIONS",
+	                                 .lexeme_length = 14,
+	                                 .pos           = {0, 0}};
 
-	TreeNode *relations = tree_node_create(
-			parser->arena,
-			1,
-			NULL,
-			left,
-			right
-			);
+	TreeNode *relations = tree_node_create(parser->arena, 1, NULL, left, right);
 
 	relations->token_arr[0] = relations_token;
 
-	TreeNode *node = tree_node_create(
-			parser->arena,
-			1,
-			NULL,
-			relations,
-			condition
-			);
+	TreeNode *node =
+		tree_node_create(parser->arena, 1, NULL, relations, condition);
 
 	node->token_arr[0] = join_token;
 
-	left->parent = relations;
+	left->parent  = relations;
 	right->parent = relations;
 
 	relations->parent = node;
@@ -819,7 +758,7 @@ static TreeNode *parse_multiplicative_expression(Parser *parser)
 
 		if (category == TIMES)
 		{
-			Token *operator_token = advance(parser);
+			Token *operator_token    = advance(parser);
 			operator_token->category = TIMES;
 
 			TreeNode *right = parse_unary_expression(parser);
@@ -829,17 +768,12 @@ static TreeNode *parse_multiplicative_expression(Parser *parser)
 				return NULL;
 			}
 
-			TreeNode *node = tree_node_create(
-					parser->arena,
-					1,
-					NULL,
-					left,
-					right
-					);
+			TreeNode *node =
+				tree_node_create(parser->arena, 1, NULL, left, right);
 
 			node->token_arr[0] = operator_token;
 
-			left->parent = node;
+			left->parent  = node;
 			right->parent = node;
 
 			left = node;
@@ -875,9 +809,7 @@ static TreeNode *parse_additive_expression(Parser *parser)
 	{
 		Category category = get_word_category(parser->cur_token);
 
-		if (category != UNION &&
-				category != INTERSECT &&
-				category != MINUS)
+		if (category != UNION && category != INTERSECT && category != MINUS)
 		{
 			break;
 		}
@@ -904,17 +836,11 @@ static TreeNode *parse_additive_expression(Parser *parser)
 			return NULL;
 		}
 
-		TreeNode *node = tree_node_create(
-				parser->arena,
-				1,
-				NULL,
-				left,
-				right
-				);
+		TreeNode *node = tree_node_create(parser->arena, 1, NULL, left, right);
 
 		node->token_arr[0] = operator_token;
 
-		left->parent = node;
+		left->parent  = node;
 		right->parent = node;
 
 		left = node;
@@ -930,20 +856,14 @@ static TreeNode *parse_operand(Parser *parser)
 	if (token == NULL)
 	{
 		SYNTAX_ERR("Expected operand at end of input");
-		parser->has_error = true;
+		parser->has_error           = true;
 		parser->statement_has_error = true;
 		return NULL;
 	}
 
 	if (token->category == NUMBER || token->category == STRING)
 	{
-		TreeNode *node = tree_node_create(
-				parser->arena,
-				1,
-				NULL,
-				NULL,
-				NULL
-				);
+		TreeNode *node = tree_node_create(parser->arena, 1, NULL, NULL, NULL);
 
 		node->token_arr[0] = advance(parser);
 
@@ -953,7 +873,7 @@ static TreeNode *parse_operand(Parser *parser)
 	if (token->category == WORD)
 	{
 		token->category = IDENT;
-		Token *first = advance(parser);
+		Token *first    = advance(parser);
 
 		if (check(parser, DOT))
 		{
@@ -964,19 +884,18 @@ static TreeNode *parse_operand(Parser *parser)
 			if (second == NULL)
 			{
 				SYNTAX_ERR("Expected identifier after '.' at end of input");
-				parser->has_error = true;
+				parser->has_error           = true;
 				parser->statement_has_error = true;
 				return NULL;
 			}
 
 			if (second->category != WORD)
 			{
-				SYNTAX_ERR("Expected identifier after '.' at %d:%d (got '%.*s')",
-						second->pos.row,
-						second->pos.col,
-						(int)second->lexeme_length,
-						second->lexeme_start);
-				parser->has_error = true;
+				SYNTAX_ERR(
+					"Expected identifier after '.' at %d:%d (got '%.*s')",
+					second->pos.row, second->pos.col,
+					(int)second->lexeme_length, second->lexeme_start);
+				parser->has_error           = true;
 				parser->statement_has_error = true;
 				return NULL;
 			}
@@ -984,13 +903,8 @@ static TreeNode *parse_operand(Parser *parser)
 			second->category = IDENT;
 			advance(parser);
 
-			TreeNode *node = tree_node_create(
-					parser->arena,
-					2,
-					NULL,
-					NULL,
-					NULL
-					);
+			TreeNode *node =
+				tree_node_create(parser->arena, 2, NULL, NULL, NULL);
 
 			node->token_arr[0] = first;
 			node->token_arr[1] = second;
@@ -998,25 +912,16 @@ static TreeNode *parse_operand(Parser *parser)
 			return node;
 		}
 
-		TreeNode *node = tree_node_create(
-				parser->arena,
-				1,
-				NULL,
-				NULL,
-				NULL
-				);
+		TreeNode *node = tree_node_create(parser->arena, 1, NULL, NULL, NULL);
 
 		node->token_arr[0] = first;
 
 		return node;
 	}
 
-	SYNTAX_ERR("Expected operand at %d:%d (got '%.*s')",
-			token->pos.row,
-			token->pos.col,
-			(int)token->lexeme_length,
-			token->lexeme_start);
-	parser->has_error = true;
+	SYNTAX_ERR("Expected operand at %d:%d (got '%.*s')", token->pos.row,
+	           token->pos.col, (int)token->lexeme_length, token->lexeme_start);
+	parser->has_error           = true;
 	parser->statement_has_error = true;
 	return NULL;
 }
@@ -1033,12 +938,12 @@ static TreeNode *parse_comparison(Parser *parser)
 	Token *operator_token = peek(parser);
 
 	if (operator_token == NULL ||
-			(operator_token->category != EQUAL &&
-			 operator_token->category != NOT_EQUAL &&
-			 operator_token->category != LESS_THAN &&
-			 operator_token->category != LESS_THAN_OR_EQUAL &&
-			 operator_token->category != GREATER_THAN &&
-			 operator_token->category != GREATER_THAN_OR_EQUAL))
+	    (operator_token->category != EQUAL &&
+	     operator_token->category != NOT_EQUAL &&
+	     operator_token->category != LESS_THAN &&
+	     operator_token->category != LESS_THAN_OR_EQUAL &&
+	     operator_token->category != GREATER_THAN &&
+	     operator_token->category != GREATER_THAN_OR_EQUAL))
 	{
 		if (operator_token == NULL)
 		{
@@ -1047,13 +952,12 @@ static TreeNode *parse_comparison(Parser *parser)
 		else
 		{
 			SYNTAX_ERR("Expected comparison operator at %d:%d (got '%.*s')",
-					operator_token->pos.row,
-					operator_token->pos.col,
-					(int)operator_token->lexeme_length,
-					operator_token->lexeme_start);
+			           operator_token->pos.row, operator_token->pos.col,
+			           (int)operator_token->lexeme_length,
+			           operator_token->lexeme_start);
 		}
 
-		parser->has_error = true;
+		parser->has_error           = true;
 		parser->statement_has_error = true;
 		return left;
 	}
@@ -1067,17 +971,11 @@ static TreeNode *parse_comparison(Parser *parser)
 		return NULL;
 	}
 
-	TreeNode *node = tree_node_create(
-			parser->arena,
-			1,
-			NULL,
-			left,
-			right
-			);
+	TreeNode *node = tree_node_create(parser->arena, 1, NULL, left, right);
 
 	node->token_arr[0] = operator_token;
 
-	left->parent = node;
+	left->parent  = node;
 	right->parent = node;
 
 	return node;
@@ -1087,7 +985,7 @@ static TreeNode *parse_not_expression(Parser *parser)
 {
 	if (check(parser, WORD) && get_word_category(parser->cur_token) == NOT)
 	{
-		Token *operator_token = advance(parser);
+		Token *operator_token    = advance(parser);
 		operator_token->category = NOT;
 
 		TreeNode *child = parse_not_expression(parser);
@@ -1097,16 +995,10 @@ static TreeNode *parse_not_expression(Parser *parser)
 			return NULL;
 		}
 
-		TreeNode *node = tree_node_create(
-				parser->arena,
-				1,
-				NULL,
-				child,
-				NULL
-				);
+		TreeNode *node = tree_node_create(parser->arena, 1, NULL, child, NULL);
 
 		node->token_arr[0] = operator_token;
-		child->parent = node;
+		child->parent      = node;
 
 		return node;
 	}
@@ -1127,14 +1019,12 @@ static TreeNode *parse_not_expression(Parser *parser)
 			}
 			else
 			{
-				SYNTAX_ERR("Expected ')' at %d:%d (got '%.*s')",
-						token->pos.row,
-						token->pos.col,
-						(int)token->lexeme_length,
-						token->lexeme_start);
+				SYNTAX_ERR("Expected ')' at %d:%d (got '%.*s')", token->pos.row,
+				           token->pos.col, (int)token->lexeme_length,
+				           token->lexeme_start);
 			}
 
-			parser->has_error = true;
+			parser->has_error           = true;
 			parser->statement_has_error = true;
 			return node;
 		}
@@ -1150,10 +1040,9 @@ static TreeNode *parse_and_expression(Parser *parser)
 {
 	TreeNode *left = parse_not_expression(parser);
 
-	while (check(parser, WORD) &&
-			get_word_category(parser->cur_token) == AND)
+	while (check(parser, WORD) && get_word_category(parser->cur_token) == AND)
 	{
-		Token *operator_token = advance(parser);
+		Token *operator_token    = advance(parser);
 		operator_token->category = AND;
 
 		TreeNode *right = parse_not_expression(parser);
@@ -1163,17 +1052,11 @@ static TreeNode *parse_and_expression(Parser *parser)
 			return NULL;
 		}
 
-		TreeNode *node = tree_node_create(
-				parser->arena,
-				1,
-				NULL,
-				left,
-				right
-				);
+		TreeNode *node = tree_node_create(parser->arena, 1, NULL, left, right);
 
 		node->token_arr[0] = operator_token;
 
-		left->parent = node;
+		left->parent  = node;
 		right->parent = node;
 
 		left = node;
@@ -1186,11 +1069,10 @@ static TreeNode *parse_or_expression(Parser *parser)
 {
 	TreeNode *left = parse_and_expression(parser);
 
-	while (check(parser, WORD) &&
-			parser->cur_token->lexeme_length == 2 &&
-			strncmp(parser->cur_token->lexeme_start, "or", 2) == 0)
+	while (check(parser, WORD) && parser->cur_token->lexeme_length == 2 &&
+	       strncmp(parser->cur_token->lexeme_start, "or", 2) == 0)
 	{
-		Token *operator_token = advance(parser);
+		Token *operator_token    = advance(parser);
 		operator_token->category = OR;
 
 		TreeNode *right = parse_and_expression(parser);
@@ -1200,17 +1082,11 @@ static TreeNode *parse_or_expression(Parser *parser)
 			return NULL;
 		}
 
-		TreeNode *node = tree_node_create(
-				parser->arena,
-				1,
-				NULL,
-				left,
-				right
-				);
+		TreeNode *node = tree_node_create(parser->arena, 1, NULL, left, right);
 
 		node->token_arr[0] = operator_token;
 
-		left->parent = node;
+		left->parent  = node;
 		right->parent = node;
 
 		left = node;
@@ -1224,42 +1100,41 @@ static TreeNode *parse_condition(Parser *parser)
 	return parse_or_expression(parser);
 }
 
-static TreeNode *parse_relation_definition_attribute_list(
-		Parser *parser, size_t *attribute_count)
+static TreeNode *
+parse_relation_definition_attribute_list(Parser *parser,
+                                         size_t *attribute_count)
 {
 	Token *token = peek(parser);
 
 	if (token == NULL)
 	{
-		SYNTAX_ERR("Incomplete relation definition at end of input: expected attribute");
-		parser->has_error = true;
+		SYNTAX_ERR("Incomplete relation definition at end of input: expected "
+		           "attribute");
+		parser->has_error           = true;
 		parser->statement_has_error = true;
 		return NULL;
 	}
 
 	if (check(parser, RPAREN))
 	{
-		SYNTAX_ERR("Expected attribute at %d:%d (got ')')",
-				token->pos.row,
-				token->pos.col);
-		parser->has_error = true;
+		SYNTAX_ERR("Expected attribute at %d:%d (got ')')", token->pos.row,
+		           token->pos.col);
+		parser->has_error           = true;
 		parser->statement_has_error = true;
 		return NULL;
 	}
 
 	if (token->category != WORD)
 	{
-		SYNTAX_ERR("Expected attribute at %d:%d (got '%.*s')",
-				token->pos.row,
-				token->pos.col,
-				(int)token->lexeme_length,
-				token->lexeme_start);
-		parser->has_error = true;
+		SYNTAX_ERR("Expected attribute at %d:%d (got '%.*s')", token->pos.row,
+		           token->pos.col, (int)token->lexeme_length,
+		           token->lexeme_start);
+		parser->has_error           = true;
 		parser->statement_has_error = true;
 		return NULL;
 	}
 
-	size_t count = 1;
+	size_t count     = 1;
 	size_t lookahead = parser->cur_pos + 1;
 
 	while (lookahead < parser->token_count)
@@ -1275,8 +1150,9 @@ static TreeNode *parse_relation_definition_attribute_list(
 
 		if (lookahead >= parser->token_count)
 		{
-			SYNTAX_ERR("Incomplete relation definition at end of input: expected attribute after ','");
-			parser->has_error = true;
+			SYNTAX_ERR("Incomplete relation definition at end of input: "
+			           "expected attribute after ','");
+			parser->has_error           = true;
 			parser->statement_has_error = true;
 			return NULL;
 		}
@@ -1286,11 +1162,9 @@ static TreeNode *parse_relation_definition_attribute_list(
 		if (token->category != WORD)
 		{
 			SYNTAX_ERR("Expected attribute after ',' at %d:%d (got '%.*s')",
-					token->pos.row,
-					token->pos.col,
-					(int)token->lexeme_length,
-					token->lexeme_start);
-			parser->has_error = true;
+			           token->pos.row, token->pos.col,
+			           (int)token->lexeme_length, token->lexeme_start);
+			parser->has_error           = true;
 			parser->statement_has_error = true;
 			return NULL;
 		}
@@ -1299,20 +1173,16 @@ static TreeNode *parse_relation_definition_attribute_list(
 		lookahead++;
 	}
 
-	TreeNode *attributes_node = tree_node_create(
-			parser->arena,
-			count,
-			NULL,
-			NULL,
-			NULL
-			);
+	TreeNode *attributes_node =
+		tree_node_create(parser->arena, count, NULL, NULL, NULL);
 
 	for (size_t i = 0; i < count; i++)
 	{
 		token = peek(parser);
 
-		/* Attributes are identifiers even when their spelling matches a keyword. */
-		token->category = IDENT;
+		/* Attributes are identifiers even when their spelling matches a
+		 * keyword. */
+		token->category               = IDENT;
 		attributes_node->token_arr[i] = advance(parser);
 
 		if (i + 1 < count)
@@ -1327,18 +1197,18 @@ static TreeNode *parse_relation_definition_attribute_list(
 
 		if (token == NULL)
 		{
-			SYNTAX_ERR("Incomplete relation definition at end of input: expected ')'");
+			SYNTAX_ERR(
+				"Incomplete relation definition at end of input: expected ')'");
 		}
 		else
 		{
-			SYNTAX_ERR("Expected ')' after relation attributes at %d:%d (got '%.*s')",
-					token->pos.row,
-					token->pos.col,
-					(int)token->lexeme_length,
-					token->lexeme_start);
+			SYNTAX_ERR(
+				"Expected ')' after relation attributes at %d:%d (got '%.*s')",
+				token->pos.row, token->pos.col, (int)token->lexeme_length,
+				token->lexeme_start);
 		}
 
-		parser->has_error = true;
+		parser->has_error           = true;
 		parser->statement_has_error = true;
 		return NULL;
 	}
@@ -1350,24 +1220,17 @@ static TreeNode *parse_relation_definition_attribute_list(
 	return attributes_node;
 }
 
-static TreeNode *parse_relation_definition_tuple(
-		Parser *parser, size_t attribute_count)
+static TreeNode *parse_relation_definition_tuple(Parser *parser,
+                                                 size_t attribute_count)
 {
-	TreeNode *tuple = tree_node_create(
-			parser->arena,
-			attribute_count + 1,
-			NULL,
-			NULL,
-			NULL
-			);
+	TreeNode *tuple =
+		tree_node_create(parser->arena, attribute_count + 1, NULL, NULL, NULL);
 
 	Token *tuple_token = token_new(parser->arena);
-	*tuple_token = (Token){
-		.category = TUPLE,
-		.lexeme_start = NULL,
-		.lexeme_length = 0,
-		.pos = {0, 0}
-	};
+	*tuple_token       = (Token){.category      = TUPLE,
+	                             .lexeme_start  = NULL,
+	                             .lexeme_length = 0,
+	                             .pos           = {0, 0}};
 
 	tuple->token_arr[0] = tuple_token;
 
@@ -1378,21 +1241,18 @@ static TreeNode *parse_relation_definition_tuple(
 		if (token == NULL)
 		{
 			SYNTAX_ERR("Incomplete tuple at end of input: expected value");
-			parser->has_error = true;
+			parser->has_error           = true;
 			parser->statement_has_error = true;
 			return tuple;
 		}
 
-		if (token->category != WORD &&
-				token->category != NUMBER &&
-				token->category != STRING)
+		if (token->category != WORD && token->category != NUMBER &&
+		    token->category != STRING)
 		{
 			SYNTAX_ERR("Expected tuple value at %d:%d (got '%.*s')",
-					token->pos.row,
-					token->pos.col,
-					(int)token->lexeme_length,
-					token->lexeme_start);
-			parser->has_error = true;
+			           token->pos.row, token->pos.col,
+			           (int)token->lexeme_length, token->lexeme_start);
+			parser->has_error           = true;
 			parser->statement_has_error = true;
 			return tuple;
 		}
@@ -1408,19 +1268,17 @@ static TreeNode *parse_relation_definition_tuple(
 				if (token == NULL)
 				{
 					SYNTAX_ERR("Incomplete tuple: expected %zu values, got %zu",
-							attribute_count,
-							i + 1);
+					           attribute_count, i + 1);
 				}
 				else
 				{
-					SYNTAX_ERR("Expected ',' between tuple values at %d:%d (got '%.*s')",
-							token->pos.row,
-							token->pos.col,
-							(int)token->lexeme_length,
-							token->lexeme_start);
+					SYNTAX_ERR("Expected ',' between tuple values at %d:%d "
+					           "(got '%.*s')",
+					           token->pos.row, token->pos.col,
+					           (int)token->lexeme_length, token->lexeme_start);
 				}
 
-				parser->has_error = true;
+				parser->has_error           = true;
 				parser->statement_has_error = true;
 				return tuple;
 			}
@@ -1437,10 +1295,9 @@ static TreeNode *parse_relation_definition_tuple(
 	{
 		Token *token = peek(parser);
 
-		SYNTAX_ERR("Too many values in tuple at %d:%d",
-				token->pos.row,
-				token->pos.col);
-		parser->has_error = true;
+		SYNTAX_ERR("Too many values in tuple at %d:%d", token->pos.row,
+		           token->pos.col);
+		parser->has_error           = true;
 		parser->statement_has_error = true;
 		return tuple;
 	}
@@ -1448,8 +1305,8 @@ static TreeNode *parse_relation_definition_tuple(
 	return tuple;
 }
 
-static TreeNode *parse_relation_definition_tuple_list(
-		Parser *parser, size_t attribute_count)
+static TreeNode *parse_relation_definition_tuple_list(Parser *parser,
+                                                      size_t attribute_count)
 {
 	if (!check(parser, LBRACE))
 	{
@@ -1457,18 +1314,17 @@ static TreeNode *parse_relation_definition_tuple_list(
 
 		if (token == NULL)
 		{
-			SYNTAX_ERR("Incomplete relation definition at end of input: expected '{'");
+			SYNTAX_ERR(
+				"Incomplete relation definition at end of input: expected '{'");
 		}
 		else
 		{
 			SYNTAX_ERR("Expected '{' after '=' at %d:%d (got '%.*s')",
-					token->pos.row,
-					token->pos.col,
-					(int)token->lexeme_length,
-					token->lexeme_start);
+			           token->pos.row, token->pos.col,
+			           (int)token->lexeme_length, token->lexeme_start);
 		}
 
-		parser->has_error = true;
+		parser->has_error           = true;
 		parser->statement_has_error = true;
 		return NULL;
 	}
@@ -1491,9 +1347,8 @@ static TreeNode *parse_relation_definition_tuple_list(
 
 	while (peek(parser) != NULL && !check(parser, RBRACE))
 	{
-		TreeNode *tuple = parse_relation_definition_tuple(
-				parser,
-				attribute_count);
+		TreeNode *tuple =
+			parse_relation_definition_tuple(parser, attribute_count);
 
 		if (tuple == NULL)
 		{
@@ -1507,7 +1362,7 @@ static TreeNode *parse_relation_definition_tuple_list(
 		else
 		{
 			last_tuple->left_child = tuple;
-			tuple->parent = last_tuple;
+			tuple->parent          = last_tuple;
 		}
 
 		last_tuple = tuple;
@@ -1533,12 +1388,11 @@ static TreeNode *parse_relation_definition_tuple_list(
 		{
 			Token *token = peek(parser);
 
-			SYNTAX_ERR("Expected newline between relation definition tuples at %d:%d (got '%.*s')",
-					token->pos.row,
-					token->pos.col,
-					(int)token->lexeme_length,
-					token->lexeme_start);
-			parser->has_error = true;
+			SYNTAX_ERR("Expected newline between relation definition tuples at "
+			           "%d:%d (got '%.*s')",
+			           token->pos.row, token->pos.col,
+			           (int)token->lexeme_length, token->lexeme_start);
+			parser->has_error           = true;
 			parser->statement_has_error = true;
 			return tuple_list;
 		}
@@ -1547,7 +1401,7 @@ static TreeNode *parse_relation_definition_tuple_list(
 	if (!check(parser, RBRACE))
 	{
 		SYNTAX_ERR("Expected '}' at end of relation definition tuple list");
-		parser->has_error = true;
+		parser->has_error           = true;
 		parser->statement_has_error = true;
 		return tuple_list;
 	}
@@ -1559,7 +1413,7 @@ static TreeNode *parse_relation_definition_tuple_list(
 
 static TreeNode *parse_relation_definition(Parser *parser)
 {
-	Token *relation_token = advance(parser);
+	Token *relation_token    = advance(parser);
 	relation_token->category = IDENT;
 
 	advance(parser); /* '(' */
@@ -1567,9 +1421,7 @@ static TreeNode *parse_relation_definition(Parser *parser)
 	size_t attribute_count = 0;
 
 	TreeNode *attributes_node =
-		parse_relation_definition_attribute_list(
-				parser,
-				&attribute_count);
+		parse_relation_definition_attribute_list(parser, &attribute_count);
 
 	if (attributes_node == NULL)
 	{
@@ -1577,37 +1429,25 @@ static TreeNode *parse_relation_definition(Parser *parser)
 	}
 
 	Token *definition_token = token_new(parser->arena);
-	*definition_token = (Token){
-		.category = RELATION_DEFINITION,
-		.lexeme_start = NULL,
-		.lexeme_length = 0,
-		.pos = {0, 0}
-	};
+	*definition_token       = (Token){.category      = RELATION_DEFINITION,
+	                                  .lexeme_start  = NULL,
+	                                  .lexeme_length = 0,
+	                                  .pos           = {0, 0}};
 
-	TreeNode *definition_node = tree_node_create(
-			parser->arena,
-			1,
-			NULL,
-			NULL,
-			NULL
-			);
+	TreeNode *definition_node =
+		tree_node_create(parser->arena, 1, NULL, NULL, NULL);
 
 	definition_node->token_arr[0] = definition_token;
 
-	TreeNode *relation_node = tree_node_create(
-			parser->arena,
-			1,
-			NULL,
-			NULL,
-			NULL
-			);
+	TreeNode *relation_node =
+		tree_node_create(parser->arena, 1, NULL, NULL, NULL);
 
 	relation_node->token_arr[0] = relation_token;
 
-	definition_node->left_child = relation_node;
+	definition_node->left_child  = relation_node;
 	definition_node->right_child = attributes_node;
 
-	relation_node->parent = definition_node;
+	relation_node->parent   = definition_node;
 	attributes_node->parent = definition_node;
 
 	if (!check(parser, EQUAL))
@@ -1616,40 +1456,33 @@ static TreeNode *parse_relation_definition(Parser *parser)
 
 		if (token == NULL)
 		{
-			SYNTAX_ERR("Incomplete relation definition at end of input: expected '='");
+			SYNTAX_ERR(
+				"Incomplete relation definition at end of input: expected '='");
 		}
 		else
 		{
-			SYNTAX_ERR("Expected '=' after relation definition at %d:%d (got '%.*s')",
-					token->pos.row,
-					token->pos.col,
-					(int)token->lexeme_length,
-					token->lexeme_start);
+			SYNTAX_ERR(
+				"Expected '=' after relation definition at %d:%d (got '%.*s')",
+				token->pos.row, token->pos.col, (int)token->lexeme_length,
+				token->lexeme_start);
 		}
 
-		parser->has_error = true;
+		parser->has_error           = true;
 		parser->statement_has_error = true;
 		return definition_node;
 	}
 
 	Token *equals_token = advance(parser);
 
-	TreeNode *equals_node = tree_node_create(
-			parser->arena,
-			1,
-			NULL,
-			definition_node,
-			NULL
-			);
+	TreeNode *equals_node =
+		tree_node_create(parser->arena, 1, NULL, definition_node, NULL);
 
 	equals_node->token_arr[0] = equals_token;
 
 	definition_node->parent = equals_node;
 
 	TreeNode *tuple_list =
-		parse_relation_definition_tuple_list(
-				parser,
-				attribute_count);
+		parse_relation_definition_tuple_list(parser, attribute_count);
 
 	/*
 	 * Once '=' has been consumed, the '=' node is the statement
@@ -1678,9 +1511,8 @@ static TreeNode *parse_statement(Parser *parser)
 	{
 		Token *next = peek_next(parser);
 
-		if (get_word_category(token) == IDENT &&
-				next != NULL &&
-				next->category == LPAREN)
+		if (get_word_category(token) == IDENT && next != NULL &&
+		    next->category == LPAREN)
 		{
 			return parse_relation_definition(parser);
 		}
@@ -1689,11 +1521,9 @@ static TreeNode *parse_statement(Parser *parser)
 	if (token->category != WORD && token->category != LPAREN)
 	{
 		SYNTAX_ERR("Expected identifier, keyword, or '(' at %d:%d (got '%.*s')",
-				token->pos.row,
-				token->pos.col,
-				(int)token->lexeme_length,
-				token->lexeme_start);
-		parser->has_error = true;
+		           token->pos.row, token->pos.col, (int)token->lexeme_length,
+		           token->lexeme_start);
+		parser->has_error           = true;
 		parser->statement_has_error = true;
 		return NULL;
 	}
@@ -1702,86 +1532,84 @@ static TreeNode *parse_statement(Parser *parser)
 }
 
 static const char *category_names[] = {
-	[IDENT] = "IDENT",
-	[NUMBER] = "NUMBER",
-	[STRING] = "STRING",
-	[SELECT] = "SELECT",
-	[PROJECT] = "PROJECT",
-	[RENAME] = "RENAME",
-	[UNION] = "UNION",
-	[INTERSECT] = "INTERSECT",
-	[MINUS] = "MINUS",
-	[TIMES] = "TIMES",
-	[JOIN] = "JOIN",
-	[JOIN_RELATIONS] = "JOIN_RELATIONS",
-	[NOT] = "NOT",
-	[AND] = "AND",
-	[OR] = "OR",
+	[IDENT]               = "IDENT",
+	[NUMBER]              = "NUMBER",
+	[STRING]              = "STRING",
+	[SELECT]              = "SELECT",
+	[PROJECT]             = "PROJECT",
+	[RENAME]              = "RENAME",
+	[UNION]               = "UNION",
+	[INTERSECT]           = "INTERSECT",
+	[MINUS]               = "MINUS",
+	[TIMES]               = "TIMES",
+	[JOIN]                = "JOIN",
+	[JOIN_RELATIONS]      = "JOIN_RELATIONS",
+	[NOT]                 = "NOT",
+	[AND]                 = "AND",
+	[OR]                  = "OR",
 	[RELATION_DEFINITION] = "RELATION_DEFINITION",
-	[TUPLE] = "TUPLE",
-	[LPAREN] = "LPAREN",
-	[RPAREN] = "RPAREN",
-	[LBRACKET] = "LBRACKET",
-	[RBRACKET] = "RBRACKET",
-	[LBRACE] = "LBRACE",
-	[RBRACE] = "RBRACE",
-	[COMMA] = "COMMA",
-	[EQUAL] = "EQUAL",
-	[NEWLINE] = "NEWLINE",
+	[TUPLE]               = "TUPLE",
+	[LPAREN]              = "LPAREN",
+	[RPAREN]              = "RPAREN",
+	[LBRACKET]            = "LBRACKET",
+	[RBRACKET]            = "RBRACKET",
+	[LBRACE]              = "LBRACE",
+	[RBRACE]              = "RBRACE",
+	[COMMA]               = "COMMA",
+	[EQUAL]               = "EQUAL",
+	[NEWLINE]             = "NEWLINE",
 };
 
-static void print_tree_node(const TreeNode *node, const char *prefix, bool is_last)
+static void print_tree_node(const TreeNode *node, const char *prefix,
+                            bool is_last)
 {
-    printf("%s%s", prefix, is_last ? "└── " : "├── ");
+	printf("%s%s", prefix, is_last ? "└── " : "├── ");
 
-    if (node == NULL)
-    {
-        printf("(error)\n");
-        return;
-    }
+	if (node == NULL)
+	{
+		printf("(error)\n");
+		return;
+	}
 
-    for (size_t i = 0; i < node->token_count; i++)
-    {
-        Token *token = node->token_arr[i];
+	for (size_t i = 0; i < node->token_count; i++)
+	{
+		Token *token = node->token_arr[i];
 
-        if (token == NULL)
-        {
-            printf("<missing>");
-        }
-        else if (token->lexeme_start == NULL)
-        {
-            printf("<%s>", category_names[token->category]);
-        }
-        else
-        {
-            printf("%.*s",
-                    (int)token->lexeme_length,
-                    token->lexeme_start);
-        }
+		if (token == NULL)
+		{
+			printf("<missing>");
+		}
+		else if (token->lexeme_start == NULL)
+		{
+			printf("<%s>", category_names[token->category]);
+		}
+		else
+		{
+			printf("%.*s", (int)token->lexeme_length, token->lexeme_start);
+		}
 
-        if (i + 1 < node->token_count)
-        {
-            printf(" ");
-        }
-    }
+		if (i + 1 < node->token_count)
+		{
+			printf(" ");
+		}
+	}
 
-    printf("\n");
+	printf("\n");
 
-    char child_prefix[256];
-    snprintf(child_prefix, sizeof(child_prefix), "%s%s",
-            prefix,
-            is_last ? "    " : "│   ");
+	char child_prefix[256];
+	snprintf(child_prefix, sizeof(child_prefix), "%s%s", prefix,
+	         is_last ? "    " : "│   ");
 
-    if (node->left_child != NULL)
-    {
-        bool left_is_last = node->right_child == NULL;
-        print_tree_node(node->left_child, child_prefix, left_is_last);
-    }
+	if (node->left_child != NULL)
+	{
+		bool left_is_last = node->right_child == NULL;
+		print_tree_node(node->left_child, child_prefix, left_is_last);
+	}
 
-    if (node->right_child != NULL)
-    {
-        print_tree_node(node->right_child, child_prefix, true);
-    }
+	if (node->right_child != NULL)
+	{
+		print_tree_node(node->right_child, child_prefix, true);
+	}
 }
 
 void print_tree(const Tree *tree)
@@ -1794,9 +1622,7 @@ void print_tree(const Tree *tree)
 
 	printf("PROGRAM\n");
 
-	for (StatementNode *stmt = tree->head;
-			stmt != NULL;
-			stmt = stmt->next)
+	for (StatementNode *stmt = tree->head; stmt != NULL; stmt = stmt->next)
 	{
 		bool is_last = (stmt->next == NULL);
 
@@ -1837,23 +1663,18 @@ void parse(Parser *parser, Tree *tree)
 		 * Only report an unexpected token here if the parser has not
 		 * already reported a syntax error for this statement.
 		 */
-		if (!parser->statement_has_error &&
-				next != NULL &&
-				next->category != NEWLINE)
+		if (!parser->statement_has_error && next != NULL &&
+		    next->category != NEWLINE)
 		{
 			SYNTAX_ERR("Expected end of statement at %d:%d (got '%.*s')",
-					next->pos.row,
-					next->pos.col,
-					(int)next->lexeme_length,
-					next->lexeme_start);
-			parser->has_error = true;
+			           next->pos.row, next->pos.col, (int)next->lexeme_length,
+			           next->lexeme_start);
+			parser->has_error           = true;
 			parser->statement_has_error = true;
 		}
 
-		StatementNode *stmt = arena_push(
-				parser->arena,
-				sizeof(StatementNode),
-				_Alignof(StatementNode));
+		StatementNode *stmt = arena_push(parser->arena, sizeof(StatementNode),
+		                                 _Alignof(StatementNode));
 
 		stmt->root = root;
 		stmt->next = NULL;
@@ -1871,8 +1692,7 @@ void parse(Parser *parser, Tree *tree)
 
 		if (parser->statement_has_error)
 		{
-			while (peek(parser) != NULL &&
-					!check(parser, NEWLINE))
+			while (peek(parser) != NULL && !check(parser, NEWLINE))
 			{
 				advance(parser);
 			}

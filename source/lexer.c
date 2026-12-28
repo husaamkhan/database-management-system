@@ -17,13 +17,13 @@
  */
 void lexer_init(Lexer *lexer, const char *file_contents, size_t file_size)
 {
-	lexer->file_contents      = file_contents;
-	lexer->file_size          = file_size;
-	lexer->cur_pos            = 0;
-	lexer->lexeme_start       = 0;
-	lexer->has_error          = false;
-	lexer->pos.row            = 1;
-	lexer->pos.col            = 1;
+	lexer->file_contents = file_contents;
+	lexer->file_size     = file_size;
+	lexer->cur_pos       = 0;
+	lexer->lexeme_start  = 0;
+	lexer->has_error     = false;
+	lexer->pos.row       = 1;
+	lexer->pos.col       = 1;
 }
 
 /*
@@ -41,7 +41,8 @@ void lexer_init(Lexer *lexer, const char *file_contents, size_t file_size)
  */
 static bool peek(const Lexer *lexer, char *c)
 {
-	if (lexer->cur_pos >= lexer->file_size) return false;
+	if (lexer->cur_pos >= lexer->file_size)
+		return false;
 
 	*c = lexer->file_contents[lexer->cur_pos];
 	return true;
@@ -64,7 +65,8 @@ static bool peek(const Lexer *lexer, char *c)
 static bool advance(Lexer *lexer)
 {
 	char next_char;
-	if (!peek(lexer, &next_char)) return false;
+	if (!peek(lexer, &next_char))
+		return false;
 
 	lexer->cur_char = next_char;
 	lexer->cur_pos++;
@@ -77,7 +79,7 @@ static bool advance(Lexer *lexer)
 	{
 		lexer->pos.col++;
 	}
-	
+
 	return true;
 }
 
@@ -112,218 +114,259 @@ void lex(Lexer *lexer, Arena *arena, size_t *count_out)
 
 		switch (lexer->cur_char)
 		{
-			case ' ':
+		case ' ':
+		{
+			arena_pop(arena);
+			continue;
+		}
+		case '\n':
+			token->category = NEWLINE;
+			break;
+		case '(':
+			token->category = LPAREN;
+			break;
+		case ')':
+			token->category = RPAREN;
+			break;
+		case '[':
+			token->category = LBRACKET;
+			break;
+		case ']':
+			token->category = RBRACKET;
+			break;
+		case '{':
+			token->category = LBRACE;
+			break;
+		case '}':
+			token->category = RBRACE;
+			break;
+		case '.':
+			token->category = DOT;
+			break;
+		case ',':
+			token->category = COMMA;
+			break;
+		case '=':
+			token->category = EQUAL;
+			break;
+		case '!':
+		{
+			char next_char;
+			if (!peek(lexer, &next_char))
 			{
 				arena_pop(arena);
+				lexer->has_error = true;
+				LEX_ERR("End of file unexpectedly reached at %d:%d",
+				        lexer->pos.row, lexer->pos.col);
 				continue;
 			}
-			case '\n': token->category = NEWLINE; 		break;
-			case '(': token->category = LPAREN;		break;
-			case ')': token->category = RPAREN;    		break;
-			case '[': token->category = LBRACKET;  		break;
-			case ']': token->category = RBRACKET;  		break;
-			case '{': token->category = LBRACE;    		break;
-			case '}': token->category = RBRACE;    		break;
-			case '.': token->category = DOT;		break;
-			case ',': token->category = COMMA;		break;
-			case '=': token->category = EQUAL;		break;
-			case '!':
+			else if (next_char == '=')
+			{
+				token->category      = NOT_EQUAL;
+				token->lexeme_length = 2;
+				advance(lexer);
+			}
+			else
+			{
+				arena_pop(arena);
+				lexer->has_error = true;
+				LEX_ERR("Unexpected character '%c' at %d:%d", lexer->cur_char,
+				        token->pos.row, token->pos.col);
+				continue;
+			}
+			break;
+		}
+		case '<':
+		{
+			char next_char;
+			if (peek(lexer, &next_char) && next_char == '=')
+			{
+				token->category      = LESS_THAN_OR_EQUAL;
+				token->lexeme_length = 2;
+				advance(lexer);
+			}
+			else
+			{
+				token->category = LESS_THAN;
+			}
+			break;
+		}
+		case '>':
+		{
+			char next_char;
+			if (peek(lexer, &next_char) && next_char == '=')
+			{
+				token->category      = GREATER_THAN_OR_EQUAL;
+				token->lexeme_length = 2;
+				advance(lexer);
+			}
+			else
+			{
+				token->category = GREATER_THAN;
+			}
+			break;
+		}
+		case '\'':
+		{
+			token->category = STRING;
+
+			// Required to prevent lexer from trying to set token->lexeme_length
+			// after the while loop
+			bool string_error = false;
+
+			while (true)
 			{
 				char next_char;
 				if (!peek(lexer, &next_char))
 				{
 					arena_pop(arena);
 					lexer->has_error = true;
-					LEX_ERR("End of file unexpectedly reached at %d:%d", lexer->pos.row, lexer->pos.col);
-					continue;
-				}
-				else if (next_char == '=')
-				{
-					token->category      = NOT_EQUAL;
-					token->lexeme_length = 2;
-					advance(lexer);
-				}
-				else
-				{
-					arena_pop(arena);
-					lexer->has_error = true;
-					LEX_ERR("Unexpected character '%c' at %d:%d", lexer->cur_char, token->pos.row, token->pos.col);
-					continue;
-				}
-				break;
-			}
-			case '<':
-			{
-				char next_char;
-				if (peek(lexer, &next_char) && next_char == '=')
-				{
-					token->category = LESS_THAN_OR_EQUAL;
-					token->lexeme_length = 2;
-					advance(lexer);
-				}
-				else
-				{
-					token->category = LESS_THAN;
-				}
-				break;
-			}
-			case '>':
-			{
-				char next_char;
-				if (peek(lexer, &next_char) && next_char == '=')
-				{
-					token->category = GREATER_THAN_OR_EQUAL;
-					token->lexeme_length = 2;
-					advance(lexer);
-				}
-				else
-				{
-					token->category = GREATER_THAN;
-				}
-				break;
-			}
-			case '\'':
-			{
-				token->category = STRING;
-
-				// Required to prevent lexer from trying to set token->lexeme_length after the while loop
-				bool string_error = false;
-
-				while (true)
-				{
-					char next_char;
-					if (!peek(lexer, &next_char))
-					{
-						arena_pop(arena);
-						lexer->has_error = true;
-						string_error = true;
-						LEX_ERR("Unterminated string: EOF encountered before closing quote at %d:%d", lexer->pos.row, lexer->pos.col);
-						break;
-					}
-
-					if (next_char == '\n')
-					{
-						arena_pop(arena);
-						lexer->has_error = true;
-						string_error = true;
-						LEX_ERR("Unterminated string: newline encountered before closing quote at %d:%d", lexer->pos.row, lexer->pos.col);
-						break;
-					}
-
-					// loop if single quote is escaped with 2 single quotes
-					if (next_char != '\'')
-					{
-						advance(lexer);
-						continue;
-					}
-
-					advance(lexer);
-
-					if (peek(lexer, &next_char) && next_char == '\'')
-					{
-						advance(lexer);
-						continue;
-					}
-					
-					break; // only reached if a single quote is given
-				}
-				
-				if (string_error) continue;
-
-				token->lexeme_length = (size_t)((lexer->file_contents + lexer->cur_pos) - token->lexeme_start);
-				break;
-			}
-			case '/':
-			{
-				char next_char;
-				if (!peek(lexer, &next_char) || next_char != '/')
-				{
-					arena_pop(arena);
-					lexer->has_error = true;
-					LEX_ERR("Unexpected character '%c' at %d:%d", lexer->cur_char, token->pos.row, token->pos.col);
+					string_error     = true;
+					LEX_ERR("Unterminated string: EOF encountered before "
+					        "closing quote at %d:%d",
+					        lexer->pos.row, lexer->pos.col);
 					break;
 				}
 
-				token->category = COMMENT;
-				advance(lexer);
-				
-				while (true)
-				{
-					if (!peek(lexer, &next_char) || next_char == '\n') break;
-					advance(lexer);
-				}
-
-				arena_pop(arena);
-				continue;
-			}
-			default:
-			{
-				if ((lexer->cur_char >= 'a' && lexer->cur_char <= 'z') ||
-				    (lexer->cur_char >= 'A' && lexer->cur_char <= 'Z'))
-				{
-					token->category = WORD;
-
-					char next_char;
-
-					while (peek(lexer, &next_char) &&
-					       ((next_char >= 'a' && next_char <= 'z') ||
-						(next_char >= 'A' && next_char <= 'Z') ||
-						(next_char >= '0' && next_char <= '9') ||
-						next_char == '_' ||
-						next_char == '-' ||
-						next_char == '@'))
-					{
-						advance(lexer);
-					}
-
-					token->lexeme_length = (size_t)((lexer->file_contents + lexer->cur_pos) - token->lexeme_start);
-				}
-
-				else if (lexer->cur_char == '-' || isdigit(lexer->cur_char))
-				{
-					if (lexer->cur_char == '-')
-					{
-						advance(lexer);
-					}
-
-					if (!isdigit(lexer->cur_char))
-					{
-						arena_pop(arena);
-						lexer->has_error = true;
-						LEX_ERR("Unexpected character '%c' at %d:%d", lexer->cur_char, token->pos.row, token->pos.col);
-						continue;
-					}
-					
-					char next_char;
-					while (peek(lexer, &next_char) && isdigit(next_char)) advance(lexer);
-
-					if (peek(lexer, &next_char) && next_char == '.')
-					{
-						advance(lexer);
-
-						if (!peek(lexer, &next_char) || !isdigit(next_char))
-						{
-							arena_pop(arena);
-							lexer->has_error = true;
-							LEX_ERR("Unexpected character '%c' at %d:%d", lexer->cur_char, token->pos.row, token->pos.col);
-							continue;
-						}
-
-						while (peek(lexer, &next_char) && isdigit(next_char)) advance(lexer);
-					}
-
-					token->lexeme_length = (size_t)((lexer->file_contents + lexer->cur_pos) - token->lexeme_start);
-					token->category = NUMBER;
-				}
-
-				else
+				if (next_char == '\n')
 				{
 					arena_pop(arena);
 					lexer->has_error = true;
-					LEX_ERR("Unexpected character '%c' at %d:%d", lexer->cur_char, token->pos.row, token->pos.col);
+					string_error     = true;
+					LEX_ERR("Unterminated string: newline encountered before "
+					        "closing quote at %d:%d",
+					        lexer->pos.row, lexer->pos.col);
+					break;
+				}
+
+				// loop if single quote is escaped with 2 single quotes
+				if (next_char != '\'')
+				{
+					advance(lexer);
 					continue;
 				}
+
+				advance(lexer);
+
+				if (peek(lexer, &next_char) && next_char == '\'')
+				{
+					advance(lexer);
+					continue;
+				}
+
+				break; // only reached if a single quote is given
 			}
+
+			if (string_error)
+				continue;
+
+			token->lexeme_length =
+				(size_t)((lexer->file_contents + lexer->cur_pos) -
+			             token->lexeme_start);
+			break;
+		}
+		case '/':
+		{
+			char next_char;
+			if (!peek(lexer, &next_char) || next_char != '/')
+			{
+				arena_pop(arena);
+				lexer->has_error = true;
+				LEX_ERR("Unexpected character '%c' at %d:%d", lexer->cur_char,
+				        token->pos.row, token->pos.col);
+				break;
+			}
+
+			token->category = COMMENT;
+			advance(lexer);
+
+			while (true)
+			{
+				if (!peek(lexer, &next_char) || next_char == '\n')
+					break;
+				advance(lexer);
+			}
+
+			arena_pop(arena);
+			continue;
+		}
+		default:
+		{
+			if ((lexer->cur_char >= 'a' && lexer->cur_char <= 'z') ||
+			    (lexer->cur_char >= 'A' && lexer->cur_char <= 'Z'))
+			{
+				token->category = WORD;
+
+				char next_char;
+
+				while (peek(lexer, &next_char) &&
+				       ((next_char >= 'a' && next_char <= 'z') ||
+				        (next_char >= 'A' && next_char <= 'Z') ||
+				        (next_char >= '0' && next_char <= '9') ||
+				        next_char == '_' || next_char == '-' ||
+				        next_char == '@'))
+				{
+					advance(lexer);
+				}
+
+				token->lexeme_length =
+					(size_t)((lexer->file_contents + lexer->cur_pos) -
+				             token->lexeme_start);
+			}
+
+			else if (lexer->cur_char == '-' || isdigit(lexer->cur_char))
+			{
+				if (lexer->cur_char == '-')
+				{
+					advance(lexer);
+				}
+
+				if (!isdigit(lexer->cur_char))
+				{
+					arena_pop(arena);
+					lexer->has_error = true;
+					LEX_ERR("Unexpected character '%c' at %d:%d",
+					        lexer->cur_char, token->pos.row, token->pos.col);
+					continue;
+				}
+
+				char next_char;
+				while (peek(lexer, &next_char) && isdigit(next_char))
+					advance(lexer);
+
+				if (peek(lexer, &next_char) && next_char == '.')
+				{
+					advance(lexer);
+
+					if (!peek(lexer, &next_char) || !isdigit(next_char))
+					{
+						arena_pop(arena);
+						lexer->has_error = true;
+						LEX_ERR("Unexpected character '%c' at %d:%d",
+						        lexer->cur_char, token->pos.row,
+						        token->pos.col);
+						continue;
+					}
+
+					while (peek(lexer, &next_char) && isdigit(next_char))
+						advance(lexer);
+				}
+
+				token->lexeme_length =
+					(size_t)((lexer->file_contents + lexer->cur_pos) -
+				             token->lexeme_start);
+				token->category = NUMBER;
+			}
+
+			else
+			{
+				arena_pop(arena);
+				lexer->has_error = true;
+				LEX_ERR("Unexpected character '%c' at %d:%d", lexer->cur_char,
+				        token->pos.row, token->pos.col);
+				continue;
+			}
+		}
 		}
 
 		(*count_out)++;

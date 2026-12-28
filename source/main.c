@@ -9,7 +9,7 @@
 
 int main(int argc, char **argv)
 {
-	bool print_parse_tree = false;
+	bool print_parse_tree  = false;
 	const char *query_file = NULL;
 
 	for (int i = 1; i < argc; i++)
@@ -29,12 +29,12 @@ int main(int argc, char **argv)
 		}
 	}
 
-	size_t file_size = 0;
+	size_t file_size    = 0;
 	char *file_contents = NULL;
 
 	if (query_file == NULL)
 	{
-	    // TODO: why is this not a constant?
+		// TODO: why is this not a constant?
 		size_t capacity = 4096;
 
 		file_contents = malloc(capacity);
@@ -53,8 +53,7 @@ int main(int argc, char **argv)
 			{
 				capacity *= 2;
 
-				char *new_buffer =
-					realloc(file_contents, capacity);
+				char *new_buffer = realloc(file_contents, capacity);
 
 				if (new_buffer == NULL)
 				{
@@ -90,11 +89,7 @@ int main(int argc, char **argv)
 	}
 
 	Lexer lexer;
-	lexer_init(
-		&lexer,
-		file_contents,
-		file_size
-	);
+	lexer_init(&lexer, file_contents, file_size);
 
 	// 64 KiB virtual address space allocation
 	// TODO: initial capacity should be set as a defined constant
@@ -102,11 +97,7 @@ int main(int argc, char **argv)
 
 	size_t token_count = 0;
 
-	lex(
-		&lexer,
-		&frontend_arena,
-		&token_count
-	);
+	lex(&lexer, &frontend_arena, &token_count);
 
 	if (lexer.has_error)
 	{
@@ -120,21 +111,11 @@ int main(int argc, char **argv)
 
 	Parser parser;
 
-	parser_init(
-		&parser,
-		&frontend_arena,
-		token_count
-	);
+	parser_init(&parser, &frontend_arena, token_count);
 
-	Tree parse_tree = {
-		.head = NULL,
-		.tail = NULL
-	};
+	Tree parse_tree = {.head = NULL, .tail = NULL};
 
-	parse(
-		&parser,
-		&parse_tree
-	);
+	parse(&parser, &parse_tree);
 
 	if (parser.has_error)
 	{
@@ -153,13 +134,13 @@ int main(int argc, char **argv)
 
 	// builder will allocate query representations in arena and store pointers
 	// to each representation in the arraylist
-    Arena representation_arena = arena_create(ARENA_INITIAL_CAPACITY);
-    ArrayList *representation_list = array_list_create(sizeof(Query*), 0);
+	Arena representation_arena     = arena_create(ARENA_INITIAL_CAPACITY);
+	ArrayList *representation_list = array_list_create(sizeof(Query *), 0);
 
-    build(builder, &representation_arena, representation_list, &parse_tree);
+	build(builder, &representation_arena, representation_list, &parse_tree);
 
-    // file, tokens, and parse tree are removeable at this stage because any
-    // data that was required has been memcpy'd into the query representations
+	// file, tokens, and parse tree are removeable at this stage because any
+	// data that was required has been memcpy'd into the query representations
 	free(file_contents);
 	arena_destroy(&frontend_arena);
 

@@ -3,162 +3,156 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-
 typedef enum
 {
-    VALUE_FLOAT,
-    VALUE_INT,
-    VALUE_STR
+	VALUE_FLOAT,
+	VALUE_INT,
+	VALUE_STR
 } ValueType;
 
 typedef struct
 {
-    ValueType type;
+	ValueType type;
 
-    union
-    {
-        long long integer;
-        double floating_point;
-        char *string;
-    } data;
+	union
+	{
+		long long integer;
+		double floating_point;
+		char *string;
+	} data;
 } Value;
 
 typedef enum
 {
-    EXPR_COLUMN,
-    EXPR_LITERAL,
-    EXPR_COMPARISON,
-    EXPR_AND,
-    EXPR_OR,
-    EXPR_NOT
+	EXPR_COLUMN,
+	EXPR_LITERAL,
+	EXPR_COMPARISON,
+	EXPR_AND,
+	EXPR_OR,
+	EXPR_NOT
 } ExpressionType;
 
 typedef enum
 {
-    COMP_EQUAL,
-    COMP_NOT_EQUAL,
-    COMP_LESS,
-    COMP_GREATER,
-    COMP_LESS_EQUAL,
-    COMP_GREATER_EQUAL
+	COMP_EQUAL,
+	COMP_NOT_EQUAL,
+	COMP_LESS,
+	COMP_GREATER,
+	COMP_LESS_EQUAL,
+	COMP_GREATER_EQUAL
 } ComparisonOperator;
 
 typedef struct Expression Expression;
 struct Expression
 {
-    ExpressionType type;
+	ExpressionType type;
 
-    union
-    {
-        char *column_name;
-        Value literal;
+	union
+	{
+		char *column_name;
+		Value literal;
 
-        struct
-        {
-            Expression *left;
-            Expression *right;
-            ComparisonOperator operator;
-        } comparison;
+		struct
+		{
+			Expression *left;
+			Expression *right;
+			ComparisonOperator operator;
+		} comparison;
 
-        struct
-        {
-            Expression *left;
-            Expression *right;
-        } binary;
+		struct
+		{
+			Expression *left;
+			Expression *right;
+		} binary;
 
-        Expression *unary;
-    } data;
+		Expression *unary;
+	} data;
 };
 
 typedef enum
 {
-    QUERY_TABLE,
-    QUERY_PROJECT,
-    QUERY_FILTER,
-    QUERY_JOIN,
-    QUERY_CROSS_JOIN,
-    QUERY_UNION,
-    QUERY_INTERSECT,
-    QUERY_EXCEPT
+	QUERY_TABLE,
+	QUERY_PROJECT,
+	QUERY_FILTER,
+	QUERY_JOIN,
+	QUERY_CROSS_JOIN,
+	QUERY_UNION,
+	QUERY_INTERSECT,
+	QUERY_EXCEPT
 } QueryType;
 
 typedef struct Query Query;
 struct Query
 {
-    QueryType type;
+	QueryType type;
 
-    union
-    {
-        struct
-        {
-            Query *input;
-            ArrayList *column_list;
-        } project;
+	union
+	{
+		struct
+		{
+			Query *input;
+			ArrayList *column_list;
+		} project;
 
-        struct
-        {
-            Query *input;
-            Expression *condition;
-        } filter;
+		struct
+		{
+			Query *input;
+			Expression *condition;
+		} filter;
 
-        struct
-        {
-            Query *left;
-            Query *right;
-            Expression *condition;
-        } join;
+		struct
+		{
+			Query *left;
+			Query *right;
+			Expression *condition;
+		} join;
 
-        struct
-        {
-            Query *left;
-            Query *right;
-        } cross_join;
+		struct
+		{
+			Query *left;
+			Query *right;
+		} cross_join;
 
-        struct
-        {
-            char *name;
-        } table;
+		struct
+		{
+			char *name;
+		} table;
 
-        struct
-        {
-            Query *left;
-            Query *right;
-        } set_operation;
-    };
+		struct
+		{
+			Query *left;
+			Query *right;
+		} set_operation;
+	};
 };
 
 typedef struct
 {
-    char *relation_name;
-    ArrayList *column_list;
-    LinkedList *tuple_list;
+	char *relation_name;
+	ArrayList *column_list;
+	LinkedList *tuple_list;
 } RelationDefinition;
 
 typedef enum
 {
-    STATEMENT_QUERY,
-    STATEMENT_RELATION_DEFINITION
+	STATEMENT_QUERY,
+	STATEMENT_RELATION_DEFINITION
 } StatementType;
 
 typedef struct
 {
-    StatementType type;
-    union
-    {
-        Query query;
-        RelationDefinition relation_definiton;
-    };
+	StatementType type;
+	union
+	{
+		Query query;
+		RelationDefinition relation_definiton;
+	};
 } Statement;
 
 typedef struct
 {
-    bool has_error;
+	bool has_error;
 } RepresentationBuilder;
 
-void build
-(
-    RepresentationBuilder *builder,
-    Arena *arena,
-    ArrayList *representation_list,
-    Tree *parse_tree
-);
+void build(RepresentationBuilder *builder, Arena *arena,
+           ArrayList *representation_list, Tree *parse_tree);

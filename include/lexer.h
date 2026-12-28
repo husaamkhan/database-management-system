@@ -1,12 +1,13 @@
 #pragma once
 
-#include <stdlib.h>
-#include <stdbool.h>
 #include "common.h"
+#include <stdbool.h>
+#include <stdlib.h>
 
 #define LEX_ERR(fmt, ...) LOG_ERR("[LEXICAL] " fmt, ##__VA_ARGS__)
 
-typedef struct {
+typedef struct
+{
 	const char *file_contents;
 	size_t file_size;
 	FilePosition pos;

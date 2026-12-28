@@ -3,16 +3,16 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <stdlib.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/mman.h>
 
 /* ==================================================
-* LOGGING
-* =================================================== */
+ * LOGGING
+ * =================================================== */
 
-#define LOG(fmt, ...)     printf(fmt "\n", ##__VA_ARGS__)
+#define LOG(fmt, ...) printf(fmt "\n", ##__VA_ARGS__)
 #define LOG_ERR(fmt, ...) fprintf(stderr, "[ERROR] " fmt "\n", ##__VA_ARGS__)
 
 #ifdef DEBUG
@@ -21,24 +21,23 @@
 #define LOG_DBG(fmt, ...) ((void)0)
 #endif
 
-
 /* ==================================================
-* UTILITY FUNCTIONS
-* ================================================== */
+ * UTILITY FUNCTIONS
+ * ================================================== */
 
 /*
-* Rounds a value up to the next multiple of the given alignment.
-*
-* Input:
-*   alignment - Required alignment.
-*   value     - Value to align.
-*
-* Output:
-*   None.
-*
-* Returns:
-*   The value rounded up to the next multiple of alignment.
-*/
+ * Rounds a value up to the next multiple of the given alignment.
+ *
+ * Input:
+ *   alignment - Required alignment.
+ *   value     - Value to align.
+ *
+ * Output:
+ *   None.
+ *
+ * Returns:
+ *   The value rounded up to the next multiple of alignment.
+ */
 static inline size_t align_up(size_t alignment, size_t value)
 {
 	size_t r = value % alignment;
@@ -51,17 +50,17 @@ static inline size_t align_up(size_t alignment, size_t value)
 }
 
 /*
-* Reads the contents of a file into a newly allocated buffer.
-*
-* Input:
-*   in - File stream to read from.
-*
-* Output:
-*   size_out - Set to the number of bytes read.
-*
-* Returns:
-*   A pointer to the allocated file contents, or NULL if reading fails.
-*/
+ * Reads the contents of a file into a newly allocated buffer.
+ *
+ * Input:
+ *   in - File stream to read from.
+ *
+ * Output:
+ *   size_out - Set to the number of bytes read.
+ *
+ * Returns:
+ *   A pointer to the allocated file contents, or NULL if reading fails.
+ */
 static inline char *read_file(FILE *in, size_t *size_out)
 {
 	fseek(in, 0, SEEK_END);
@@ -91,8 +90,8 @@ static inline char *read_file(FILE *in, size_t *size_out)
 }
 
 /* ==================================================
-* DATA
-* ================================================== */
+ * DATA
+ * ================================================== */
 
 typedef struct
 {
@@ -140,15 +139,15 @@ typedef enum
 
 typedef struct
 {
-	Category        category;
-	const char     *lexeme_start;
-	size_t          lexeme_length;
-	FilePosition    pos;
+	Category category;
+	const char *lexeme_start;
+	size_t lexeme_length;
+	FilePosition pos;
 } Token;
 
 /* ==================================================
-* ARENA
-* ================================================== */
+ * ARENA
+ * ================================================== */
 
 #define ARENA_INITIAL_CAPACITY 64 * 1024 // 64KiB initial capacity
 
@@ -161,54 +160,45 @@ typedef struct
 } Arena;
 
 /*
-* Creates an empty arena.
-*
-* Input:
-*   initial_capacity - Initial capacity of the arena in bytes.
-*
-* Output:
-*   None.
-*
-* Returns:
-*   A newly initialized Arena.
-*/
+ * Creates an empty arena.
+ *
+ * Input:
+ *   initial_capacity - Initial capacity of the arena in bytes.
+ *
+ * Output:
+ *   None.
+ *
+ * Returns:
+ *   A newly initialized Arena.
+ */
 static inline Arena arena_create(size_t initial_capacity)
 {
 	// TODO: mmap is Linux/POSIX-specific and won't work on other platforms
-	char *base = mmap(
-		NULL,
-		initial_capacity,
-		PROT_READ | PROT_WRITE,
-		MAP_PRIVATE | MAP_ANONYMOUS,
-		-1,
-		0);
+	char *base = mmap(NULL, initial_capacity, PROT_READ | PROT_WRITE,
+	                  MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
 
-		if (base == MAP_FAILED)
-		{
-			LOG_ERR("Arena reservation failed!");
-			exit(EXIT_FAILURE);
-		}
+	if (base == MAP_FAILED)
+	{
+		LOG_ERR("Arena reservation failed!");
+		exit(EXIT_FAILURE);
+	}
 
-		return (Arena)
-		{
-			.base      = base,
-			.used      = 0,
-			.capacity  = initial_capacity,
-			.prev_used = 0
-		};
+	return (Arena){
+		.base = base, .used = 0, .capacity = initial_capacity, .prev_used = 0};
 }
 
 /*
-* Releases the arena's memory back to the OS.
-*
-* Input:
-*   arena - Arena to destroy.
-*/
+ * Releases the arena's memory back to the OS.
+ *
+ * Input:
+ *   arena - Arena to destroy.
+ */
 static inline void arena_destroy(Arena *arena)
 {
 	if (arena->base == NULL)
 	{
-		LOG_ERR("Attempted to destroy an uninitialized or already destroyed arena!");
+		LOG_ERR("Attempted to destroy an uninitialized or already destroyed "
+		        "arena!");
 		return;
 	}
 
@@ -218,27 +208,27 @@ static inline void arena_destroy(Arena *arena)
 		LOG_ERR("Arena release failed!");
 	}
 
-	arena->base = NULL;
-	arena->used = 0;
-	arena->capacity = 0;
+	arena->base      = NULL;
+	arena->used      = 0;
+	arena->capacity  = 0;
 	arena->prev_used = 0;
 }
 
 /*
-* Allocates memory from an arena.
-*
-* Input:
-*   arena     - Arena to allocate from.
-*   size      - Number of bytes to allocate.
-*   alignment - Required alignment of the allocation.
-*
-* Output:
-*   The arena's used space is advanced by the allocation size.
-*   The allocation fails if the arena does not have enough remaining capacity.
-*
-* Returns:
-*   A pointer to the allocated memory.
-*/
+ * Allocates memory from an arena.
+ *
+ * Input:
+ *   arena     - Arena to allocate from.
+ *   size      - Number of bytes to allocate.
+ *   alignment - Required alignment of the allocation.
+ *
+ * Output:
+ *   The arena's used space is advanced by the allocation size.
+ *   The allocation fails if the arena does not have enough remaining capacity.
+ *
+ * Returns:
+ *   A pointer to the allocated memory.
+ */
 // TODO: probably shouldn't exit on failure
 static inline void *arena_push(Arena *arena, size_t size, size_t alignment)
 {
@@ -256,31 +246,32 @@ static inline void *arena_push(Arena *arena, size_t size, size_t alignment)
 		exit(EXIT_FAILURE);
 	}
 
-	void *ptr = arena->base + aligned_used;
+	void *ptr        = arena->base + aligned_used;
 	arena->prev_used = arena->used; // tracks previous used for arena_pop
-	arena->used = aligned_used + size;
+	arena->used      = aligned_used + size;
 	return ptr;
 }
 
-
 /*
-* Reverts the last arena allocation by resetting the used pointer to its previous location.
-*
-* Input:
-*   arena - Arena to pop from.
-*
-* Output:
-*   arena->used is reset to the value before the last arena_push.
-*
-* Returns:
-*   None.
-*/
+ * Reverts the last arena allocation by resetting the used pointer to its
+ * previous location.
+ *
+ * Input:
+ *   arena - Arena to pop from.
+ *
+ * Output:
+ *   arena->used is reset to the value before the last arena_push.
+ *
+ * Returns:
+ *   None.
+ */
 static inline void arena_pop(Arena *arena)
 {
 	/*
-	TODO: In the future, i would change the arena implementation to allocate each block with
-	a header that tracks what the prev_used was. That way, we can allow more than one pop
-	at a time. I would then add a get() function that gets the data at a specific position
+	TODO: In the future, i would change the arena implementation to allocate
+	each block with a header that tracks what the prev_used was. That way, we
+	can allow more than one pop at a time. I would then add a get() function
+	that gets the data at a specific position
 	*/
 	// used instead of something like arena->used -= size of type as arena_push
 	// aligns upwards. just subtracting the size of the type would not get rid
@@ -288,11 +279,12 @@ static inline void arena_pop(Arena *arena)
 	arena->used = arena->prev_used;
 }
 
-#define token_new(arena)((Token *)arena_push((arena), sizeof(Token), _Alignof(Token)))
+#define token_new(arena)                                                       \
+	((Token *)arena_push((arena), sizeof(Token), _Alignof(Token)))
 
 /* ==================================================
-* TREE
-* ================================================== */
+ * TREE
+ * ================================================== */
 
 typedef struct TreeNode
 {
@@ -317,41 +309,42 @@ typedef struct
 	StatementNode *tail;
 } Tree;
 
-static inline TreeNode *tree_node_create(Arena *arena, size_t token_count, TreeNode *parent, TreeNode *left_child, TreeNode *right_child)
+static inline TreeNode *tree_node_create(Arena *arena, size_t token_count,
+                                         TreeNode *parent, TreeNode *left_child,
+                                         TreeNode *right_child)
 {
 	TreeNode *node = arena_push(arena, sizeof(TreeNode), _Alignof(TreeNode));
 
 	Token **token_arr = NULL;
 	if (token_count > 0)
 	{
-		token_arr = arena_push(arena, sizeof(Token *) * token_count, _Alignof(Token *));
+		token_arr =
+			arena_push(arena, sizeof(Token *) * token_count, _Alignof(Token *));
 	}
 
-	*node = (TreeNode){
-		.parent = parent,
-		.left_child = left_child,
-		.right_child = right_child,
-		.token_arr = token_arr,
-		.token_count = token_count
-	};
+	*node = (TreeNode){.parent      = parent,
+	                   .left_child  = left_child,
+	                   .right_child = right_child,
+	                   .token_arr   = token_arr,
+	                   .token_count = token_count};
 
 	return node;
 }
 
 /* ==================================================
-* ARRAYLIST
-* ================================================== */
+ * ARRAYLIST
+ * ================================================== */
 
 #define ARRAY_LIST_INITIAL_CAPACITY 2
 
 typedef struct
 {
-    void *arr;
-    size_t size;
-    size_t capacity;
-    size_t element_size;
-    size_t element_alignment;
-    Arena *arena; // if set, memory is allocated in arena rather than heap
+	void *arr;
+	size_t size;
+	size_t capacity;
+	size_t element_size;
+	size_t element_alignment;
+	Arena *arena; // if set, memory is allocated in arena rather than heap
 } ArrayList;
 
 /*
@@ -369,57 +362,51 @@ typedef struct
  *      A pointer to the initialized array list, or NULL if allocation fails
  *      or the arguments are invalid.
  */
-static inline ArrayList *array_list_create
-(
-    size_t element_size,
-    size_t initial_capacity
-)
+static inline ArrayList *array_list_create(size_t element_size,
+                                           size_t initial_capacity)
 {
-    if (element_size == 0)
-    {
-        LOG_ERR("Invalid element size provided for array list initialization");
-        return NULL;
-    }
+	if (element_size == 0)
+	{
+		LOG_ERR("Invalid element size provided for array list initialization");
+		return NULL;
+	}
 
-    if (initial_capacity == 0)
-    {
-        initial_capacity = ARRAY_LIST_INITIAL_CAPACITY;
-    }
+	if (initial_capacity == 0)
+	{
+		initial_capacity = ARRAY_LIST_INITIAL_CAPACITY;
+	}
 
-    if (element_size > SIZE_MAX / initial_capacity)
-    {
-        LOG_ERR("Invalid element size provided for array list initialization");
-        return NULL;
-    }
+	if (element_size > SIZE_MAX / initial_capacity)
+	{
+		LOG_ERR("Invalid element size provided for array list initialization");
+		return NULL;
+	}
 
-    ArrayList *list = malloc(sizeof(ArrayList));
+	ArrayList *list = malloc(sizeof(ArrayList));
 
-    if (list == NULL)
-    {
-        LOG_ERR("Failed to allocate memory on heap for array list");
-        return NULL;
-    }
+	if (list == NULL)
+	{
+		LOG_ERR("Failed to allocate memory on heap for array list");
+		return NULL;
+	}
 
-    void *arr = malloc(initial_capacity * element_size);
+	void *arr = malloc(initial_capacity * element_size);
 
-    if (arr == NULL)
-    {
-        LOG_ERR(
-            "Failed to allocate memory on heap for array list backing array"
-        );
-        return NULL;
-    }
+	if (arr == NULL)
+	{
+		LOG_ERR(
+			"Failed to allocate memory on heap for array list backing array");
+		return NULL;
+	}
 
-    *list = (ArrayList) {
-        .arr                = arr,
-        .size               = 0,
-        .capacity           = initial_capacity,
-        .element_size       = element_size,
-        .element_alignment  = 0,
-        .arena              = NULL
-    };
+	*list = (ArrayList){.arr               = arr,
+	                    .size              = 0,
+	                    .capacity          = initial_capacity,
+	                    .element_size      = element_size,
+	                    .element_alignment = 0,
+	                    .arena             = NULL};
 
-    return list;
+	return list;
 }
 
 /*
@@ -440,56 +427,42 @@ static inline ArrayList *array_list_create
  *      A pointer to the initialized array list, or NULL if the arguments are
  *      invalid.
  */
-static inline ArrayList *array_list_arena_create
-(
-    Arena *arena,
-    size_t element_size,
-    size_t element_alignment,
-    size_t initial_capacity
-)
+static inline ArrayList *array_list_arena_create(Arena *arena,
+                                                 size_t element_size,
+                                                 size_t element_alignment,
+                                                 size_t initial_capacity)
 {
-    if (element_size == 0 || element_alignment == 0 || arena == NULL)
-    {
-        LOG_ERR("Failed to create array list. Element size cannot be 0.");
-        return NULL;
-    }
+	if (element_size == 0 || element_alignment == 0 || arena == NULL)
+	{
+		LOG_ERR("Failed to create array list. Element size cannot be 0.");
+		return NULL;
+	}
 
-    if (initial_capacity == 0)
-    {
-        initial_capacity = ARRAY_LIST_INITIAL_CAPACITY;
-    }
+	if (initial_capacity == 0)
+	{
+		initial_capacity = ARRAY_LIST_INITIAL_CAPACITY;
+	}
 
-    if (element_size > SIZE_MAX / initial_capacity)
-    {
-        LOG_ERR(
-            "Failed to create array list. Provided element size would "
-            "overflow size_t."
-        );
-        return NULL;
-    }
+	if (element_size > SIZE_MAX / initial_capacity)
+	{
+		LOG_ERR("Failed to create array list. Provided element size would "
+		        "overflow size_t.");
+		return NULL;
+	}
 
-    ArrayList *list = arena_push(
-        arena,
-        sizeof(ArrayList),
-        _Alignof(ArrayList)
-    );
+	ArrayList *list = arena_push(arena, sizeof(ArrayList), _Alignof(ArrayList));
 
-    void *arr = arena_push(
-        arena,
-        initial_capacity * element_size,
-        element_alignment
-    );
+	void *arr =
+		arena_push(arena, initial_capacity * element_size, element_alignment);
 
-    *list = (ArrayList) {
-        .arr                = arr,
-        .size               = 0,
-        .capacity           = initial_capacity,
-        .element_size       = element_size,
-        .element_alignment  = element_alignment,
-        .arena              = arena
-    };
+	*list = (ArrayList){.arr               = arr,
+	                    .size              = 0,
+	                    .capacity          = initial_capacity,
+	                    .element_size      = element_size,
+	                    .element_alignment = element_alignment,
+	                    .arena             = arena};
 
-    return list;
+	return list;
 }
 
 /*
@@ -514,84 +487,74 @@ static inline ArrayList *array_list_arena_create
  */
 static inline bool array_list_append(ArrayList *list, const void *item)
 {
-    if (list == NULL || item == NULL)
-    {
-        LOG_ERR("Array list append failed: list or item pointer is NULL");
-        return false;
-    }
+	if (list == NULL || item == NULL)
+	{
+		LOG_ERR("Array list append failed: list or item pointer is NULL");
+		return false;
+	}
 
-    // resize array if there is no room to append an item
-    if (list->size >= list->capacity)
-    {
-        // prevent capacity multiplication overflow
-        if (list->capacity > SIZE_MAX / 2)
-        {
-            LOG_ERR("Array list append failed: capacity overflow");
-            return false;
-        }
+	// resize array if there is no room to append an item
+	if (list->size >= list->capacity)
+	{
+		// prevent capacity multiplication overflow
+		if (list->capacity > SIZE_MAX / 2)
+		{
+			LOG_ERR("Array list append failed: capacity overflow");
+			return false;
+		}
 
-        size_t new_capacity = list->capacity * 2;
+		size_t new_capacity = list->capacity * 2;
 
-        // prevent allocation size multiplication overflow
-        if (new_capacity > SIZE_MAX / list->element_size)
-        {
-            LOG_ERR(
-                "Array list append failed: backing array allocation size "
-                "would overflow"
-            );
-            return false;
-        }
+		// prevent allocation size multiplication overflow
+		if (new_capacity > SIZE_MAX / list->element_size)
+		{
+			LOG_ERR("Array list append failed: backing array allocation size "
+			        "would overflow");
+			return false;
+		}
 
-        size_t new_size = new_capacity * list->element_size;
+		size_t new_size = new_capacity * list->element_size;
 
-        void *new_arr;
+		void *new_arr;
 
-        if (list->arena == NULL)
-        {
-            new_arr = realloc(list->arr, new_size);
+		if (list->arena == NULL)
+		{
+			new_arr = realloc(list->arr, new_size);
 
-            if (new_arr == NULL)
-            {
-                LOG_ERR(
-                    "Array list append failed: heap reallocation of backing "
-                   "array failed"
-                );
-                return false;
-            }
-        }
-        else
-        {
-            /*
-            note: this allocates a new array that is double the size of the
-            original on the arena and copies everything over. notice that it
-            does not free the original list. that's because we can't free
-            individual allocations from an arena, since arena allocation is
-            bump-based. the memory can only be reclaimed when the arena is
-            destroyed. this is a tradeoff with arena allocators
-            */
-            new_arr = arena_push(
-                list->arena,
-                new_size,
-                list->element_alignment
-            );
+			if (new_arr == NULL)
+			{
+				LOG_ERR(
+					"Array list append failed: heap reallocation of backing "
+					"array failed");
+				return false;
+			}
+		}
+		else
+		{
+			/*
+			note: this allocates a new array that is double the size of the
+			original on the arena and copies everything over. notice that it
+			does not free the original list. that's because we can't free
+			individual allocations from an arena, since arena allocation is
+			bump-based. the memory can only be reclaimed when the arena is
+			destroyed. this is a tradeoff with arena allocators
+			*/
+			new_arr =
+				arena_push(list->arena, new_size, list->element_alignment);
 
-            memcpy(
-                new_arr,
-                list->arr,
-                list->size * list->element_size
-            );
-        }
+			memcpy(new_arr, list->arr, list->size * list->element_size);
+		}
 
-        list->arr = new_arr;
-        list->capacity = new_capacity;
-    }
+		list->arr      = new_arr;
+		list->capacity = new_capacity;
+	}
 
-    void *destination = (char *)list->arr + list->size * list->element_size;
-    memcpy(destination, item, list->element_size);
+	void *destination = (char *)list->arr + list->size * list->element_size;
+	memcpy(destination, item, list->element_size);
 
-    list->size++;
+	list->size++;
 
-    return true;
+	return true;
 }
 
 /*
@@ -610,8 +573,9 @@ static inline bool array_list_append(ArrayList *list, const void *item)
  */
 static inline void *array_list_get(ArrayList *list, size_t i)
 {
-    if (list == NULL || i >= list->size) return NULL;
-    return (char *)list->arr + i * list->element_size;
+	if (list == NULL || i >= list->size)
+		return NULL;
+	return (char *)list->arr + i * list->element_size;
 }
 
 /*
@@ -633,126 +597,108 @@ static inline void *array_list_get(ArrayList *list, size_t i)
  */
 static inline void array_list_free(ArrayList *list)
 {
-    if (list == NULL)
-    {
-        LOG("Array list free skipped: list pointer is NULL");
-        return;
-    }
+	if (list == NULL)
+	{
+		LOG("Array list free skipped: list pointer is NULL");
+		return;
+	}
 
-    // if list is arena-backed, do not free. the arena must be
-    // destroyed to reclaim the memory
-    // TODO: probably shouldn't silently return if arena is being used
-    if (list->arena != NULL)
-    {
-        LOG(
-            "Array list free skipped: arena-backed list memory must be "
-            "reclaimed by destroying the arena"
-        );
-        return;
-    }
+	// if list is arena-backed, do not free. the arena must be
+	// destroyed to reclaim the memory
+	// TODO: probably shouldn't silently return if arena is being used
+	if (list->arena != NULL)
+	{
+		LOG("Array list free skipped: arena-backed list memory must be "
+		    "reclaimed by destroying the arena");
+		return;
+	}
 
-    free(list->arr);
-    free(list);
+	free(list->arr);
+	free(list);
 }
 
 /* ==================================================
-* LINKEDLIST
-* ================================================== */
+ * LINKEDLIST
+ * ================================================== */
 
 typedef struct LinkedListNode
 {
-    void *data;
-    struct LinkedListNode *next;
+	void *data;
+	struct LinkedListNode *next;
 } LinkedListNode;
 
 typedef struct
 {
-    LinkedListNode *head;
-    LinkedListNode *tail;
-    size_t size;
-    Arena *arena;
+	LinkedListNode *head;
+	LinkedListNode *tail;
+	size_t size;
+	Arena *arena;
 } LinkedList;
 
 /*
-* Creates an arena-allocated linked list.
-*
-* Input:
-*   arena - Arena to allocate the linked list from.
-*
-* Output:
-*   None.
-*
-* Returns:
-*   A pointer to the initialized LinkedList, or NULL if the arena is NULL.
-*/
+ * Creates an arena-allocated linked list.
+ *
+ * Input:
+ *   arena - Arena to allocate the linked list from.
+ *
+ * Output:
+ *   None.
+ *
+ * Returns:
+ *   A pointer to the initialized LinkedList, or NULL if the arena is NULL.
+ */
 static inline LinkedList *linked_list_arena_create(Arena *arena)
 {
-    if (arena == NULL)
-    {
-        return NULL;
-    }
+	if (arena == NULL)
+	{
+		return NULL;
+	}
 
-    LinkedList *list = arena_push(
-        arena,
-        sizeof(LinkedList),
-        _Alignof(LinkedList)
-    );
+	LinkedList *list =
+		arena_push(arena, sizeof(LinkedList), _Alignof(LinkedList));
 
-    *list = (LinkedList)
-    {
-        .head = NULL,
-        .tail = NULL,
-        .size = 0,
-        .arena = arena
-    };
+	*list = (LinkedList){.head = NULL, .tail = NULL, .size = 0, .arena = arena};
 
-    return list;
+	return list;
 }
 
 /*
-* Appends an element to the end of the linked list.
-*
-* Input:
-*   list - Linked list to append to.
-*   data - Pointer to the data to store in the new node.
-*
-* Output:
-*   The linked list is updated with the appended element.
-*
-* Returns:
-*   true if the element was successfully appended, false if the list or
-*   data pointer is NULL.
-*/
+ * Appends an element to the end of the linked list.
+ *
+ * Input:
+ *   list - Linked list to append to.
+ *   data - Pointer to the data to store in the new node.
+ *
+ * Output:
+ *   The linked list is updated with the appended element.
+ *
+ * Returns:
+ *   true if the element was successfully appended, false if the list or
+ *   data pointer is NULL.
+ */
 static inline bool linked_list_append(LinkedList *list, void *data)
 {
-    if (list == NULL || data == NULL)
-    {
-        return false;
-    }
+	if (list == NULL || data == NULL)
+	{
+		return false;
+	}
 
-    LinkedListNode *node = arena_push(
-        list->arena,
-        sizeof(LinkedListNode),
-        _Alignof(LinkedListNode)
-    );
+	LinkedListNode *node = arena_push(list->arena, sizeof(LinkedListNode),
+	                                  _Alignof(LinkedListNode));
 
-    *node = (LinkedListNode)
-    {
-        .data = data,
-        .next = NULL
-    };
+	*node = (LinkedListNode){.data = data, .next = NULL};
 
-    if (list->head == NULL)
-    {
-        list->head = node;
-    }
-    else
-    {
-        list->tail->next = node;
-    }
+	if (list->head == NULL)
+	{
+		list->head = node;
+	}
+	else
+	{
+		list->tail->next = node;
+	}
 
-    list->tail = node;
-    list->size++;
+	list->tail = node;
+	list->size++;
 
-    return true;
+	return true;
 }
