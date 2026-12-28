@@ -2,40 +2,6 @@
 
 Line numbers are as of 2026-12-28 and will drift as the code changes.
 
-## Build errors
-
-These are warnings that `-Werror` makes fatal. All are now fixed, so
-`./build.sh` and `./build.sh test` both pass.
-
-### source/ra_query_representation.c
-
-- [x] Line 342: unused parameter `node`. Add `(void)node;`.
-- [x] Line 463: unused parameter `node`. Add `(void)node;`.
-- [x] Line 469: unused parameter `node`. Add `(void)node;`.
-- [x] Line 475: unused parameter `node`. Add `(void)node;`.
-- [x] Line 481: unused parameter `node`. Add `(void)node;`.
-- [x] Line 421: compares `int` with `size_t`. Use `size_t i`.
-- [x] Line 423: `token` shadows the one at line 358. Rename to `column_token`.
-- [x] Line 286: `build_relation_definition` is never called. The compiler only
-      reports this once the errors above are fixed. Either mark it
-      `__attribute__((unused))` for now, or call it from `build()`.
-
-### test/test_lexer.c
-
-- [x] Line 63: compares `int` with `size_t`. Use `size_t i`.
-- [x] Lines 306, 315, 953: tests never registered in `main()`, so they never ran.
-      Only reported once the error above is fixed. Add `RUN_TEST` for each.
-
-### test/test_parser.c
-
-All four shadow the global declared at line 6. Renaming the global fixes them
-all.
-
-- [x] Line 8
-- [x] Line 20
-- [x] Line 39
-- [x] Line 46
-
 ## Runtime bugs
 
 - [ ] **Wrong pointer stored for column names**
@@ -76,27 +42,9 @@ all.
 
 ## clang-tidy errors
 
-The clang-tidy hook treats these as errors, so it fails on every edit to the
-files below until they are fixed. There are 123. All but 2 come from
-`clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling`, which
-flags C library calls that don't check buffer sizes. Do not suppress the check.
-
-clang-tidy suggests `fprintf_s`, `snprintf_s` and `memcpy_s`, but glibc does not
-provide them. We would need our own bounds-checked helpers, or a library that
-has them.
-
-- [ ] **`fprintf`** (114). All come from the `LOG_ERR` macro
-      (`include/common.h:16`), so fixing it there fixes every one.
-  - [ ] `source/parser.c` (67)
-  - [ ] `source/ra_query_representation.c` (18)
-  - [ ] `source/lexer.c` (8)
-  - [ ] `source/main.c` (5)
-  - [ ] `include/common.h` (16)
-- [ ] **`memcpy`** (6): `source/ra_query_representation.c` lines 47, 164, 208
-      and 450, and `include/common.h` lines 545 and 553.
-- [ ] **`snprintf`** (1): `source/parser.c:1600`.
-
-The other 2 are already listed under "Runtime bugs":
+The clang-tidy hook treats these as errors, so it fails on every edit to
+`source/main.c` and `include/common.h` until they are fixed. Both are already
+listed under "Runtime bugs":
 
 - [ ] **`clang-analyzer-unix.Stream`** (1): `source/main.c:83`, the file closed
       twice.

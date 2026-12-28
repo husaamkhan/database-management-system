@@ -3,7 +3,8 @@
 compiler="clang"
 
 includes="-Iinclude"
-flags="-std=c17 -Wall -Wextra -Werror -Wshadow -Wconversion -Wsign-conversion -Wformat=2 -Wundef -Wstrict-prototypes -Werror -g -O0"
+# _FORTIFY_SOURCE needs optimisation: at -O0 it silently does nothing
+flags="-std=c17 -Wall -Wextra -Werror -Wshadow -Wconversion -Wsign-conversion -Wformat=2 -Wundef -Wstrict-prototypes -Werror -g -Og -D_FORTIFY_SOURCE=2"
 defs="-DDEBUG"
 
 sources="source/lexer.c source/parser.c source/ra_query_representation.c"

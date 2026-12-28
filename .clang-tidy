@@ -1,0 +1,4 @@
+# DeprecatedOrUnsafeBufferHandling flags every fprintf, snprintf and memcpy, and
+# suggests C11 _s functions that glibc does not provide. build.sh hardens the
+# printf family with _FORTIFY_SOURCE instead. All other default checks stay on.
+Checks: '-clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling'
