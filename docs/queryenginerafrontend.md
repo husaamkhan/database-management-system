@@ -1,4 +1,21 @@
-# Query Engine
+---
+title: "Query Engine Relational Algebra Frontend"
+date: 2026-11-06
+---
+
+## Table of Contents
+
+- [Overview](#overview)
+- [Query Processing](#query-processing)
+  - [Lexical Analysis](#lexical-analysis)
+  - [Syntactic Analysis](#syntactic-analysis)
+    - [Parse Tree Representation](#parse-tree-representation)
+      - [Selection](#selection)
+      - [Projection and Selection](#projection-and-selection)
+      - [Binary Operations](#binary-operations)
+      - [Relation Definitions](#relation-definitions)
+- [Future Direction](#future-direction)
+
 ## Overview
 The query engine is responsible for interpreting and executing queries against the database. It currently supports a custom relational algebra language, providing operations for retrieving and transforming relational data.
 
@@ -14,7 +31,7 @@ During lexical analysis, the lexer converts the input query into a sequence of t
 ### Lexical Analysis
 The lexer's responsibility is to read the input character by character and identify the individual components of a query.
 
-recognizes several categories of tokens, listed below:
+The lexer recognizes several categories of tokens, listed below:
 
 | Category | Examples |
 |----------|----------|
@@ -73,7 +90,7 @@ Each TreeNode contains an array of tokens, along with pointers to its left and r
 
 The parser also maintains a linked list of statements, allowing multiple expressions or relation definitions to be represented within a single input.
 
-Nodes are allocated using the project's arena allocator, keeping memory management centralized and avoiding individual allocations for every node
+Nodes are allocated using the project's arena allocator, keeping memory management centralized and avoiding individual allocations for every node.
 
 ##### Selection
 Consider the following relational algebra expression:
@@ -161,8 +178,6 @@ This allows relation definitions and query expressions to coexist within the sam
 ## Future Direction
 The current implementation is designed specifically around relational algebra. Although this provides a useful foundation for query processing, the long-term objective is to support a subset of SQL.
 
-Introducing SQL will require additional language constructs and a different grammar. However, the intention is to avoid coupling query execution to any particular query language.
+Introducing SQL will require additional language constructs and a different grammar. However, the relational algebra work will not be discarded, as the full SQL system will still rely on relational algebra internally, since SQL queries will be translated into relational algebra in order to be optimized. Starting with relational algebra therefore makes it possible to design a smaller prototype first, built largely from previously completed work that has been repurposed for this project.
 
-The current plan is to introduce an intermediate logical representation between parsing and execution. Individual language frontends could translate their respective parse trees into this shared representation, allowing the query execution engine to operate independently of the original query syntax.
-
-The initial relational algebra implementation therefore serves as both a foundation for the current query engine and an opportunity to explore the design of a more extensible query processing architecture.
+To support this translation, the project defines a set of query representation structures that describe queries as compositions of relational algebra operations. Both the relational algebra and future SQL frontends will translate their parse trees into this shared representation, allowing the same optimizer and executor to be used regardless of the original query language.
